@@ -2,8 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:via_mallorca/apis/lines_api.dart';
 import 'package:via_mallorca/apis/transit.dart';
+import 'package:via_mallorca/cache/cache_manager.dart';
 
-/// Fetches the operator's service warnings.
+/// Fetches both operators' service warnings.
 class WarningsApi {
   /// The feed language closest to [locale].
   ///
@@ -22,6 +23,31 @@ class WarningsApi {
   /// The current warnings, complete with their text and affected lines.
   static Future<List<TransitWarning>> fetch(Language language) =>
       tib.warnings.all(language: language);
+
+  /// EMT's alerts, from cache when they're still fresh.
+  ///
+  /// Titles come in all four languages, but descriptions only in Catalan and
+  /// Spanish, so English and German get Spanish ones.
+  static Future<List<EmtAlert>> fetchEmt(Language language,
+      {bool force = false}) async {
+    final cached =
+        force ? null : await CacheManager.getEmtAlerts(language.name);
+    if (cached != null) return cached;
+    final alerts = await emt.alerts.all(language: language);
+    await CacheManager.setEmtAlerts(language.name, alerts);
+    return alerts;
+  }
+
+  /// EMT's lines by [EmtLine.id], to read [EmtAlert.lineIds]. Empty if they
+  /// can't be loaded.
+  static Future<Map<int, EmtLine>> emtLines() async {
+    try {
+      return {for (final line in await LinesApi.emtLines()) line.id: line};
+    } catch (e) {
+      debugPrint('Could not load EMT lines for alerts: $e');
+      return {};
+    }
+  }
 
   /// Line codes by [RouteLine.id], to read [TransitWarning.affectedLineIds].
   ///

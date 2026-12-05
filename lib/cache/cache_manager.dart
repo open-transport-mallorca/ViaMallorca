@@ -48,6 +48,9 @@ class CacheManager {
   /// Service warnings, per feed language.
   static const String _warningsPrefix = 'warnings_';
 
+  /// EMT's alerts, per language, kept as long as TIB's warnings.
+  static const String _emtAlertsPrefix = 'emt_alerts_';
+
   /// Short, because a warning the user is shown after it has been lifted is
   /// worse than one that arrives a few minutes late.
   static const Duration _warningsTtl = Duration(minutes: 30);
@@ -92,6 +95,7 @@ class CacheManager {
           !key.startsWith('expiry_$_stationLinesPrefix') &&
           !key.startsWith('expiry_$_emtStopLinesPrefix') &&
           !key.startsWith('expiry_$_warningsPrefix') &&
+          !key.startsWith('expiry_$_emtAlertsPrefix') &&
           !key.startsWith('expiry_$_newsPrefix')) {
         continue;
       }
@@ -359,6 +363,31 @@ class CacheManager {
     await setExpiry(resourceName, DateTime.now().add(_warningsTtl));
   }
 
+  /// The cached EMT alerts for [language], or null when absent or stale.
+  static Future<List<EmtAlert>?> getEmtAlerts(String language) async {
+    final String resourceName = '$_emtAlertsPrefix$language';
+    if ((await getExpiry(resourceName)).isBefore(DateTime.now())) {
+      return null;
+    }
+    final data = _prefs?.getStringList(resourceName);
+    if (data == null) return null;
+    try {
+      return data.map((alert) => EmtAlert.fromJson(jsonDecode(alert))).toList();
+    } catch (_) {
+      await _prefs?.remove(resourceName);
+      await _prefs?.remove('expiry_$resourceName');
+      return null;
+    }
+  }
+
+  static Future<void> setEmtAlerts(
+      String language, List<EmtAlert> alerts) async {
+    final String resourceName = '$_emtAlertsPrefix$language';
+    await _prefs?.setStringList(
+        resourceName, alerts.map((a) => jsonEncode(a.toJson())).toList());
+    await setExpiry(resourceName, DateTime.now().add(_warningsTtl));
+  }
+
   /// The cached news for [language], or null when absent or stale.
   static Future<List<TransitNews>?> getNews(String language) async {
     final String resourceName = '$_newsPrefix$language';
@@ -409,6 +438,7 @@ class CacheManager {
           key.startsWith(_stationLinesPrefix) ||
           key.startsWith(_emtStopLinesPrefix) ||
           key.startsWith(_warningsPrefix) ||
+          key.startsWith(_emtAlertsPrefix) ||
           key.startsWith(_newsPrefix) ||
           key == 'lines' ||
           key.startsWith('expiry_')) {
