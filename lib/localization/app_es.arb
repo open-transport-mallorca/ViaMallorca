@@ -193,5 +193,7 @@
   "now": "Ahora",
   "timetableOnly": "Según el horario, sin tiempos en directo.",
   "noDeparturesThatDay": "No hay más salidas ese día.",
-  "youBoardHere": "Subes aquí"
+  "youBoardHere": "Subes aquí",
+  "currentTimetable": "Actual",
+  "timetableFrom": "Desde el {date}"
 }

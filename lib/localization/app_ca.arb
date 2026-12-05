@@ -193,5 +193,7 @@
   "now": "Ara",
   "timetableOnly": "Segons l'horari, sense temps en directe.",
   "noDeparturesThatDay": "No hi ha més sortides aquest dia.",
-  "youBoardHere": "Puges aquí"
+  "youBoardHere": "Puges aquí",
+  "currentTimetable": "Actual",
+  "timetableFrom": "Des del {date}"
 }

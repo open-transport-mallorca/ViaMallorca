@@ -193,5 +193,7 @@
   "now": "Jetzt",
   "timetableOnly": "Laut Fahrplan, ohne Echtzeit.",
   "noDeparturesThatDay": "An diesem Tag keine weiteren Abfahrten.",
-  "youBoardHere": "Hier steigst du ein"
+  "youBoardHere": "Hier steigst du ein",
+  "currentTimetable": "Aktuell",
+  "timetableFrom": "Ab {date}"
 }

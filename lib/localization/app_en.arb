@@ -337,5 +337,14 @@
   "now": "Now",
   "timetableOnly": "From the timetable, without live times.",
   "noDeparturesThatDay": "No more departures that day.",
-  "youBoardHere": "You board here"
+  "youBoardHere": "You board here",
+  "currentTimetable": "Current",
+  "timetableFrom": "From {date}",
+  "@timetableFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }
