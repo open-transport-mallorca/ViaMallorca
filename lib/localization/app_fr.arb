@@ -192,5 +192,6 @@
   "bay": "Quai {bays}",
   "now": "Maintenant",
   "timetableOnly": "D'après l'horaire, sans temps réel.",
-  "noDeparturesThatDay": "Plus de départs ce jour-là."
+  "noDeparturesThatDay": "Plus de départs ce jour-là.",
+  "youBoardHere": "Vous montez ici"
 }

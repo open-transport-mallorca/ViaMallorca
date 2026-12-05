@@ -17,6 +17,7 @@ import 'package:via_mallorca/providers/notifications_provider.dart';
 import 'package:via_mallorca/providers/settings_provider.dart';
 import 'package:via_mallorca/providers/tracking_provider.dart';
 import 'package:via_mallorca/utils/distance_formatter.dart';
+import 'package:via_mallorca/screens/trip/trip_view.dart';
 import 'package:via_mallorca/utils/line_icon.dart';
 import 'package:via_mallorca/utils/station_sort.dart';
 import 'package:via_mallorca/utils/stop_restrictions.dart';
@@ -114,292 +115,307 @@ class DepartureCard extends StatelessWidget {
                 ),
               )
             : null,
-        child: Stack(
-          children: [
-            if (departure.scheduledArrival
-                    .difference(DateTime.now())
-                    .inMinutes >=
-                6)
-              Consumer<NotificationsProvider>(
-                  builder: (context, notifications, _) {
-                return Positioned(
-                    left: 0,
-                    top: 0,
-                    child: IconButton(
-                      iconSize: 20,
-                      onPressed: () async =>
-                          await handleAddNotification(context),
-                      icon: Icon(Icons.notification_add,
-                          color: notifications.pendingNotifications.any((n) =>
-                                  n.payload != null && n.payload!.isNotEmpty
-                                      ? (ViaNotificationPayload.fromString(
-                                                  n.payload!)
-                                              .tripId ==
-                                          departure.tripId)
-                                      : false)
-                              ? Theme.of(context).colorScheme.primary
-                              : null),
-                    ));
-              }),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                spacing: 12,
-                children: [
-                  // Leading icon (left side)
-                  getIconFromLineCode(departure.lineCode),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  TripScreen(departure: departure, station: station),
+            ),
+          ),
+          child: Stack(
+            children: [
+              if (departure.scheduledArrival
+                      .difference(DateTime.now())
+                      .inMinutes >=
+                  6)
+                Consumer<NotificationsProvider>(
+                    builder: (context, notifications, _) {
+                  return Positioned(
+                      left: 0,
+                      top: 0,
+                      child: IconButton(
+                        iconSize: 20,
+                        onPressed: () async =>
+                            await handleAddNotification(context),
+                        icon: Icon(Icons.notification_add,
+                            color: notifications.pendingNotifications.any((n) =>
+                                    n.payload != null && n.payload!.isNotEmpty
+                                        ? (ViaNotificationPayload.fromString(
+                                                    n.payload!)
+                                                .tripId ==
+                                            departure.tripId)
+                                        : false)
+                                ? Theme.of(context).colorScheme.primary
+                                : null),
+                      ));
+                }),
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    // Leading icon (left side)
+                    getIconFromLineCode(departure.lineCode),
 
-                  // Main content (middle)
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Title line
-                        Builder(builder: (context) {
-                          late Color textColor;
-
-                          if (isHighlighted) {
-                            textColor = Theme.of(context)
-                                .colorScheme
-                                .onPrimaryContainer;
-                          } else if (favoritesProvider
-                              .isFavoriteRoute(departure.lineCode.toString())) {
-                            textColor = Theme.of(context).colorScheme.primary;
-                          } else {
-                            textColor = Theme.of(context).colorScheme.onSurface;
-                          }
-                          return Text(
-                            "${departure.lineCode}${departure.destination != null ? " - ${departure.destination}" : ""}",
-                            style: TextStyle(fontSize: 20, color: textColor),
-                          );
-                        }),
-
-                        if (restriction != null)
-                          _StopRestrictionBadge(restriction!),
-                        if (bays.isNotEmpty) _BayBadge(bays),
-
-                        // Subtitle content
-                        Text(
-                          departure.name,
-                          style: TextStyle(
-                              fontSize: 16,
-                              color: isHighlighted
-                                  ? Theme.of(context)
-                                      .colorScheme
-                                      .onPrimaryContainer
-                                  : Theme.of(context).colorScheme.onSurface),
-                        ),
-
-                        // Arrival time
-                        Builder(
-                          builder: (context) {
-                            final l10n = AppLocalizations.of(context)!;
-                            final now = DateTime.now();
-
-                            final scheduledArrival = departure.scheduledArrival;
-                            final scheduledArrivalStr =
-                                DateFormat.Hm().format(scheduledArrival);
-                            final minutesToScheduled =
-                                scheduledArrival.difference(now).inMinutes;
-
-                            final estimatedArrival =
-                                departure.realTrip?.estimatedArrival;
-                            final minutesToEstimated =
-                                estimatedArrival?.difference(now).inMinutes ??
-                                    0;
-                            final estimatedArrivalStr = estimatedArrival != null
-                                ? DateFormat.Hm().format(estimatedArrival)
-                                : null;
-
-                            // Define scheduledText and its color
-                            String scheduledText;
-                            Color scheduledColor;
-
-                            if (minutesToScheduled < 0) {
-                              scheduledText =
-                                  "$scheduledArrivalStr - ${l10n.arrivingLate}";
-                              scheduledColor =
-                                  Theme.of(context).colorScheme.error;
-                            } else if (minutesToScheduled > 59) {
-                              scheduledText = scheduledArrivalStr;
-                              scheduledColor = isHighlighted
-                                  ? Theme.of(context)
-                                      .colorScheme
-                                      .onPrimaryContainer
-                                  : Theme.of(context).colorScheme.onSurface;
-                            } else {
-                              scheduledText =
-                                  "${l10n.arrivingIn(minutesToScheduled)} ($scheduledArrivalStr)";
-                              scheduledColor = isHighlighted
-                                  ? Theme.of(context)
-                                      .colorScheme
-                                      .onPrimaryContainer
-                                  : Theme.of(context).colorScheme.onSurface;
-                            }
-
-                            // Show estimated only if it differs from scheduled and is valid
-                            final showEstimated = estimatedArrival != null &&
-                                estimatedArrival != scheduledArrival &&
-                                minutesToEstimated >= 0 &&
-                                minutesToEstimated != minutesToScheduled;
-
-                            return Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "${l10n.scheduled}: $scheduledText",
-                                  style: TextStyle(
-                                      fontSize: 14, color: scheduledColor),
-                                ),
-                                if (showEstimated &&
-                                    estimatedArrivalStr != null)
-                                  Text(
-                                    "${l10n.estimated}: ${l10n.arrivingIn(minutesToEstimated).toLowerCase()} ($estimatedArrivalStr)",
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
-                                    ),
-                                  ),
-                                // When the trip reaches its terminus, which is
-                                // what says whether this bus gets you there in
-                                // time. `tripArrivalTime` carries no real date,
-                                // so only its clock time is meaningful.
-                                if (departure.tripArrivalTime != null &&
-                                    departure.destination != null)
-                                  Text(
-                                    l10n.arrivesAt(
-                                        departure.destination!,
-                                        DateFormat.Hm().format(
-                                            departure.tripArrivalTime!)),
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: isHighlighted
-                                          ? Theme.of(context)
-                                              .colorScheme
-                                              .onPrimaryContainer
-                                          : Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
-                            );
-                          },
-                        )
-                      ],
-                    ),
-                  ),
-
-                  // Trailing widgets (right side)
-                  Row(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
-                    if (departure.realTrip != null) ...[
-                      // Track button
-                      Column(
-                        spacing: 2,
+                    // Main content (middle)
+                    Expanded(
+                      child: Column(
                         mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Material(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .secondaryContainer,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () async {
-                                // Boarding is not possible here, so make sure
-                                // the user knows before they follow this bus -
-                                // unless they have asked not to be warned.
-                                if (restriction ==
-                                        StopRestriction.dropOffOnly &&
-                                    context
-                                        .read<SettingsProvider>()
-                                        .showDischargeOnlyWarning) {
-                                  final confirmed =
-                                      await confirmTrackDischargeOnly(context);
-                                  if (confirmed != true) return;
-                                }
-                                if (!context.mounted) return;
-                                final line =
-                                    await tib.lines.byCode(departure.lineCode);
-                                if (line == null) return;
-                                // Stops are direction-specific, so the subline
-                                // containing this boarding station tells us which
-                                // way the tracked trip is going. Without this the
-                                // map defaults to the outbound way and may show
-                                // the wrong direction's route/stops.
-                                Way? trackedWay;
-                                for (final subline
-                                    in line.sublines ?? <Subline>[]) {
-                                  if (subline.stations
-                                      .any((s) => s.id == station.id)) {
-                                    trackedWay = subline.way;
-                                    break;
-                                  }
-                                }
-                                if (context.mounted) {
-                                  Provider.of<MapProvider>(context,
-                                          listen: false)
-                                      .viewRoute(line, context,
-                                          isTracking: true,
-                                          initialWay: trackedWay);
-                                  Provider.of<TrackingProvider>(context,
-                                          listen: false)
-                                      .startTracking(
-                                          departure.realTrip!.id,
-                                          departure.lineCode,
-                                          LatLng(departure.realTrip!.lat,
-                                              departure.realTrip!.long),
-                                          station.id);
-                                  // A new trip always starts followed, even if
-                                  // the user had panned away from the last one.
-                                  Provider.of<MapProvider>(context,
-                                          listen: false)
-                                      .setFollowTrackedBus(true);
-                                  Provider.of<MapProvider>(context,
-                                          listen: false)
-                                      .updateLocation(
-                                          LatLng(departure.realTrip!.lat,
-                                              departure.realTrip!.long),
-                                          MapProvider.trackingZoom);
-                                }
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(8.0),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  spacing: 4,
-                                  children: [
-                                    const Icon(Icons.location_pin, size: 20),
-                                    Text(
-                                      AppLocalizations.of(context)!.track,
-                                      style: const TextStyle(fontSize: 12),
-                                    )
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
+                          // Title line
+                          Builder(builder: (context) {
+                            late Color textColor;
+
+                            if (isHighlighted) {
+                              textColor = Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer;
+                            } else if (favoritesProvider.isFavoriteRoute(
+                                departure.lineCode.toString())) {
+                              textColor = Theme.of(context).colorScheme.primary;
+                            } else {
+                              textColor =
+                                  Theme.of(context).colorScheme.onSurface;
+                            }
+                            return Text(
+                              "${departure.lineCode}${departure.destination != null ? " - ${departure.destination}" : ""}",
+                              style: TextStyle(fontSize: 20, color: textColor),
+                            );
+                          }),
+
+                          if (restriction != null)
+                            _StopRestrictionBadge(restriction!),
+                          if (bays.isNotEmpty) _BayBadge(bays),
+
+                          // Subtitle content
                           Text(
-                            DistanceFormatter.formatDistance(
-                                calculateDistance(
-                                    lon1: station.long,
-                                    lat1: station.lat,
-                                    lon2: departure.realTrip!.long,
-                                    lat2: departure.realTrip!.lat),
-                                context),
-                            style: TextStyle(fontSize: 11),
+                            departure.name,
+                            style: TextStyle(
+                                fontSize: 16,
+                                color: isHighlighted
+                                    ? Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer
+                                    : Theme.of(context).colorScheme.onSurface),
+                          ),
+
+                          // Arrival time
+                          Builder(
+                            builder: (context) {
+                              final l10n = AppLocalizations.of(context)!;
+                              final now = DateTime.now();
+
+                              final scheduledArrival =
+                                  departure.scheduledArrival;
+                              final scheduledArrivalStr =
+                                  DateFormat.Hm().format(scheduledArrival);
+                              final minutesToScheduled =
+                                  scheduledArrival.difference(now).inMinutes;
+
+                              final estimatedArrival =
+                                  departure.realTrip?.estimatedArrival;
+                              final minutesToEstimated =
+                                  estimatedArrival?.difference(now).inMinutes ??
+                                      0;
+                              final estimatedArrivalStr =
+                                  estimatedArrival != null
+                                      ? DateFormat.Hm().format(estimatedArrival)
+                                      : null;
+
+                              // Define scheduledText and its color
+                              String scheduledText;
+                              Color scheduledColor;
+
+                              if (minutesToScheduled < 0) {
+                                scheduledText =
+                                    "$scheduledArrivalStr - ${l10n.arrivingLate}";
+                                scheduledColor =
+                                    Theme.of(context).colorScheme.error;
+                              } else if (minutesToScheduled > 59) {
+                                scheduledText = scheduledArrivalStr;
+                                scheduledColor = isHighlighted
+                                    ? Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer
+                                    : Theme.of(context).colorScheme.onSurface;
+                              } else {
+                                scheduledText =
+                                    "${l10n.arrivingIn(minutesToScheduled)} ($scheduledArrivalStr)";
+                                scheduledColor = isHighlighted
+                                    ? Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer
+                                    : Theme.of(context).colorScheme.onSurface;
+                              }
+
+                              // Show estimated only if it differs from scheduled and is valid
+                              final showEstimated = estimatedArrival != null &&
+                                  estimatedArrival != scheduledArrival &&
+                                  minutesToEstimated >= 0 &&
+                                  minutesToEstimated != minutesToScheduled;
+
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "${l10n.scheduled}: $scheduledText",
+                                    style: TextStyle(
+                                        fontSize: 14, color: scheduledColor),
+                                  ),
+                                  if (showEstimated &&
+                                      estimatedArrivalStr != null)
+                                    Text(
+                                      "${l10n.estimated}: ${l10n.arrivingIn(minutesToEstimated).toLowerCase()} ($estimatedArrivalStr)",
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                      ),
+                                    ),
+                                  // When the trip reaches its terminus, which is
+                                  // what says whether this bus gets you there in
+                                  // time. `tripArrivalTime` carries no real date,
+                                  // so only its clock time is meaningful.
+                                  if (departure.tripArrivalTime != null &&
+                                      departure.destination != null)
+                                    Text(
+                                      l10n.arrivesAt(
+                                          departure.destination!,
+                                          DateFormat.Hm().format(
+                                              departure.tripArrivalTime!)),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: isHighlighted
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
                           )
                         ],
                       ),
-                    ],
-                  ])
-                ],
+                    ),
+
+                    // Trailing widgets (right side)
+                    Row(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
+                      if (departure.realTrip != null) ...[
+                        // Track button
+                        Column(
+                          spacing: 2,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Material(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .secondaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () async {
+                                  // Boarding is not possible here, so make sure
+                                  // the user knows before they follow this bus -
+                                  // unless they have asked not to be warned.
+                                  if (restriction ==
+                                          StopRestriction.dropOffOnly &&
+                                      context
+                                          .read<SettingsProvider>()
+                                          .showDischargeOnlyWarning) {
+                                    final confirmed =
+                                        await confirmTrackDischargeOnly(
+                                            context);
+                                    if (confirmed != true) return;
+                                  }
+                                  if (!context.mounted) return;
+                                  final line = await tib.lines
+                                      .byCode(departure.lineCode);
+                                  if (line == null) return;
+                                  // Stops are direction-specific, so the subline
+                                  // containing this boarding station tells us which
+                                  // way the tracked trip is going. Without this the
+                                  // map defaults to the outbound way and may show
+                                  // the wrong direction's route/stops.
+                                  Way? trackedWay;
+                                  for (final subline
+                                      in line.sublines ?? <Subline>[]) {
+                                    if (subline.stations
+                                        .any((s) => s.id == station.id)) {
+                                      trackedWay = subline.way;
+                                      break;
+                                    }
+                                  }
+                                  if (context.mounted) {
+                                    Provider.of<MapProvider>(context,
+                                            listen: false)
+                                        .viewRoute(line, context,
+                                            isTracking: true,
+                                            initialWay: trackedWay);
+                                    Provider.of<TrackingProvider>(context,
+                                            listen: false)
+                                        .startTracking(
+                                            departure.realTrip!.id,
+                                            departure.lineCode,
+                                            LatLng(departure.realTrip!.lat,
+                                                departure.realTrip!.long),
+                                            station.id);
+                                    // A new trip always starts followed, even if
+                                    // the user had panned away from the last one.
+                                    Provider.of<MapProvider>(context,
+                                            listen: false)
+                                        .setFollowTrackedBus(true);
+                                    Provider.of<MapProvider>(context,
+                                            listen: false)
+                                        .updateLocation(
+                                            LatLng(departure.realTrip!.lat,
+                                                departure.realTrip!.long),
+                                            MapProvider.trackingZoom);
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    spacing: 4,
+                                    children: [
+                                      const Icon(Icons.location_pin, size: 20),
+                                      Text(
+                                        AppLocalizations.of(context)!.track,
+                                        style: const TextStyle(fontSize: 12),
+                                      )
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Text(
+                              DistanceFormatter.formatDistance(
+                                  calculateDistance(
+                                      lon1: station.long,
+                                      lat1: station.lat,
+                                      lon2: departure.realTrip!.long,
+                                      lat2: departure.realTrip!.lat),
+                                  context),
+                              style: TextStyle(fontSize: 11),
+                            )
+                          ],
+                        ),
+                      ],
+                    ])
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     });

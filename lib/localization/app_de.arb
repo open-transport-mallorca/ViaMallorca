@@ -192,5 +192,6 @@
   "bay": "Bussteig {bays}",
   "now": "Jetzt",
   "timetableOnly": "Laut Fahrplan, ohne Echtzeit.",
-  "noDeparturesThatDay": "An diesem Tag keine weiteren Abfahrten."
+  "noDeparturesThatDay": "An diesem Tag keine weiteren Abfahrten.",
+  "youBoardHere": "Hier steigst du ein"
 }

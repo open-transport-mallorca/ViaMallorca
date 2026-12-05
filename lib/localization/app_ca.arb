@@ -192,5 +192,6 @@
   "bay": "Dàrsena {bays}",
   "now": "Ara",
   "timetableOnly": "Segons l'horari, sense temps en directe.",
-  "noDeparturesThatDay": "No hi ha més sortides aquest dia."
+  "noDeparturesThatDay": "No hi ha més sortides aquest dia.",
+  "youBoardHere": "Puges aquí"
 }
