@@ -6,6 +6,7 @@ import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:via_mallorca/components/warnings_summary_chip.dart';
 import 'package:via_mallorca/components/app_bar.dart';
 import 'package:via_mallorca/components/bottom_sheets/emt_stop/emt_departure_card.dart';
 import 'package:via_mallorca/screens/emt_line_details/emt_line_details_view.dart';
@@ -262,6 +263,10 @@ class _Departures extends StatelessWidget {
         enabled: departures == null,
         child: Column(
           children: [
+            WarningsSummaryChip(lineCodes: [
+              for (final departure in departures ?? <EmtDeparture>[])
+                'emt:${departure.lineCode}'
+            ]),
             if (departures == null)
               for (var i = 0; i < 4; i++)
                 Padding(

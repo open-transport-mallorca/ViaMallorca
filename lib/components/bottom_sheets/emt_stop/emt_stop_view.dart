@@ -5,6 +5,7 @@ import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:via_mallorca/components/warnings_summary_chip.dart';
 import 'package:via_mallorca/components/bottom_sheets/emt_stop/emt_departure_card.dart';
 import 'package:via_mallorca/screens/emt_line_details/emt_line_details_view.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
@@ -176,35 +177,48 @@ class _EmtStopSheetState extends State<EmtStopSheet> {
       child: ConstrainedBox(
         constraints:
             BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
-        child: Skeletonizer(
-          enabled: departures == null,
-          child: ListView.separated(
-            shrinkWrap: true,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
-            itemCount: departures?.length ?? 5,
-            itemBuilder: (context, index) {
-              if (departures == null) {
-                return Card(
-                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4.0),
-                    child: ListTile(
-                      leading: const Icon(Icons.directions_bus),
-                      title: Text(l10n.loading,
-                          style: const TextStyle(fontSize: 20)),
-                      subtitle: Text(l10n.pleaseWait,
-                          style: const TextStyle(fontSize: 16)),
-                    ),
-                  ),
-                );
-              }
-              final departure = departures[index];
-              return EmtDepartureCard(
-                departure: departure,
-                lineColor: colors[departure.lineCode],
-              );
-            },
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WarningsSummaryChip(lineCodes: [
+              for (final departure in departures ?? <EmtDeparture>[])
+                'emt:${departure.lineCode}'
+            ]),
+            Flexible(
+              child: Skeletonizer(
+                enabled: departures == null,
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 8),
+                  itemCount: departures?.length ?? 5,
+                  itemBuilder: (context, index) {
+                    if (departures == null) {
+                      return Card(
+                        color:
+                            Theme.of(context).colorScheme.surfaceContainerHigh,
+                        child: Padding(
+                          padding: const EdgeInsets.all(4.0),
+                          child: ListTile(
+                            leading: const Icon(Icons.directions_bus),
+                            title: Text(l10n.loading,
+                                style: const TextStyle(fontSize: 20)),
+                            subtitle: Text(l10n.pleaseWait,
+                                style: const TextStyle(fontSize: 16)),
+                          ),
+                        ),
+                      );
+                    }
+                    final departure = departures[index];
+                    return EmtDepartureCard(
+                      departure: departure,
+                      lineColor: colors[departure.lineCode],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
