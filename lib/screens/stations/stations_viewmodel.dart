@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:via_mallorca/apis/transit.dart';
-import 'package:via_mallorca/cache/cache_manager.dart';
+import 'package:via_mallorca/apis/stops_api.dart';
 import 'package:via_mallorca/extensions/remove_punctuation.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
@@ -20,11 +19,7 @@ class StationsViewModel extends ChangeNotifier {
   }
 
   Future<void> loadStations() async {
-    cachedStations = await CacheManager.getAllStations();
-    if (cachedStations.isEmpty) {
-      cachedStations = await tib.stations.all();
-      CacheManager.setAllStations(cachedStations);
-    }
+    cachedStations = await StopsApi.tibStations();
     _isLoading = false;
     notifyListeners();
   }

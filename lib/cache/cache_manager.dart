@@ -165,6 +165,30 @@ class CacheManager {
     await setExpiry(resourceName, expiry);
   }
 
+  /// All of EMT's stops, or an empty list when absent or stale.
+  static Future<List<EmtStop>> getEmtStops() async {
+    const String resourceName = 'emt_stops';
+    if ((await getExpiry(resourceName)).isBefore(DateTime.now())) {
+      return [];
+    }
+    final data = _prefs?.getStringList(resourceName);
+    if (data == null) return [];
+    try {
+      return data.map((stop) => EmtStop.fromJson(jsonDecode(stop))).toList();
+    } catch (_) {
+      await _prefs?.remove(resourceName);
+      await _prefs?.remove('expiry_$resourceName');
+      return [];
+    }
+  }
+
+  static Future<void> setEmtStops(List<EmtStop> stops) async {
+    const String resourceName = 'emt_stops';
+    await _prefs?.setStringList(
+        resourceName, stops.map((stop) => jsonEncode(stop.toJson())).toList());
+    await setExpiry(resourceName, DateTime.now().add(const Duration(days: 2)));
+  }
+
   /// The codes of the lines that pass through a station, or null when that
   /// list is absent or stale.
   ///
@@ -322,6 +346,7 @@ class CacheManager {
 
     // Remove all stations and lines data
     await prefs.remove('stations');
+    await prefs.remove('emt_stops');
 
     // Remove all line-specific data, including the pre-v3 per-station copies.
     for (final key in keys) {
