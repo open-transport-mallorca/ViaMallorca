@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
+import 'package:via_mallorca/apis/transit.dart';
 
 class StationSheetViewModel extends ChangeNotifier {
   final Station station;
@@ -23,10 +24,8 @@ class StationSheetViewModel extends ChangeNotifier {
         notifyListeners();
       }
 
-      departures = await DeparturesApi.getDepartures(
-        stationCode: station.code,
-        numberOfDepartures: numberOfDepartures,
-      );
+      departures =
+          await tib.departures.next(station.code, count: numberOfDepartures);
     } catch (e) {
       hasError = true;
     } finally {

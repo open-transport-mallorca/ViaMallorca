@@ -8,6 +8,7 @@ import 'package:via_mallorca/cache/cache_manager.dart';
 /// already read.
 class WarningsProvider extends ChangeNotifier {
   List<TransitWarning> _warnings = const [];
+  Map<int, String> _lineCodes = const {};
   late Set<String> _seen = LocalStorageApi.getShownWarnings().toSet();
 
   /// Warnings published on or before this were already open when the user
@@ -46,19 +47,19 @@ class WarningsProvider extends ChangeNotifier {
     return published != null && baseline != null && published.isAfter(baseline);
   }
 
-  /// A read-state key that is the same for one warning in every language.
+  /// The id is the same in every language, so a warning read in one stays
+  /// read after the app language changes.
+  static String _seenKey(TransitWarning warning) => warning.id;
+
+  /// The codes of the lines [warning] names, in the order given.
   ///
-  /// A warning's [TransitWarning.id] is its page URL, which carries the feed
-  /// language - `/en/w/avis-obres`, `/es/w/avis-obres` - so keying on it would
-  /// forget a warning had been read the moment the app language changed. The
-  /// slug after the language segment is identical across languages, so it is
-  /// what identifies the warning. Falls back to the full id if the URL is not
-  /// shaped as expected, which at worst restores the old per-language behaviour.
-  static String _seenKey(TransitWarning warning) {
-    final segments = Uri.tryParse(warning.id)?.pathSegments;
-    if (segments == null || segments.isEmpty) return warning.id;
-    return segments.last;
-  }
+  /// Lines the app doesn't know, e.g. while the lines failed to load, are left
+  /// out.
+  List<String> affectedLines(TransitWarning warning) =>
+      [...warning.affectedLineIds.map((id) => _lineCodes[id]).nonNulls];
+
+  bool _affectsLine(TransitWarning warning, String lineCode) =>
+      affectedLines(warning).contains(lineCode);
 
   /// The warnings naming [lineCode], newest first.
   List<TransitWarning> forLine(String lineCode) => forLines([lineCode]);
@@ -68,24 +69,21 @@ class WarningsProvider extends ChangeNotifier {
     final wanted = lineCodes.toSet();
     if (wanted.isEmpty) return const [];
     return _warnings
-        .where((warning) =>
-            wanted.any((code) => WarningsApi.affectsLine(warning, code)))
+        .where((warning) => wanted.any((code) => _affectsLine(warning, code)))
         .toList();
   }
 
   /// Which of [lineCodes] have a warning against them, in the order given.
   List<String> warnedLines(Iterable<String> lineCodes) => lineCodes
       .toSet()
-      .where((code) =>
-          _warnings.any((warning) => WarningsApi.affectsLine(warning, code)))
+      .where((code) => _warnings.any((warning) => _affectsLine(warning, code)))
       .toList();
 
   /// Whether [warning] is unread and concerns one of [lineCodes].
   ///
   /// What the list highlights, for the same reason the badge counts it.
   bool isHighlighted(TransitWarning warning, Iterable<String> lineCodes) =>
-      isUnread(warning) &&
-      lineCodes.any((code) => WarningsApi.affectsLine(warning, code));
+      isUnread(warning) && lineCodes.any((code) => _affectsLine(warning, code));
 
   /// How many unread warnings name any of [lineCodes].
   ///
@@ -118,25 +116,18 @@ class WarningsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (!force) {
-        final cached = await CacheManager.getWarnings(language.name);
-        if (cached != null) {
-          _warnings = cached;
-          _loadedLanguage = language;
-          return;
-        }
-      }
-
-      // Show the list as soon as the feed lands; the details each cost a page
-      // fetch, which is too slow to make the user wait for.
-      final fetched = await WarningsApi.fetch(language);
-      _warnings = fetched;
+      final cached =
+          force ? null : await CacheManager.getWarnings(language.name);
+      final (warnings, lineCodes) = await (
+        cached != null ? Future.value(cached) : WarningsApi.fetch(language),
+        WarningsApi.lineCodes(),
+      ).wait;
+      _warnings = warnings;
+      _lineCodes = lineCodes;
       _loadedLanguage = language;
-      notifyListeners();
-
-      final detailed = await WarningsApi.withDetails(fetched);
-      _warnings = detailed;
-      await CacheManager.setWarnings(language.name, detailed);
+      if (cached == null) {
+        await CacheManager.setWarnings(language.name, warnings);
+      }
     } catch (e) {
       debugPrint('Could not load service warnings: $e');
       _hasFailed = true;

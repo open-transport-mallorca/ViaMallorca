@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:via_mallorca/apis/local_storage.dart';
 import 'package:via_mallorca/apis/notification.dart';
+import 'package:via_mallorca/apis/transit.dart';
 import 'package:via_mallorca/components/bottom_sheets/station/popup/departure_notification_view.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
@@ -111,7 +112,7 @@ class DepartureCard extends StatelessWidget {
             : null,
         child: Stack(
           children: [
-            if (departure.estimatedArrival
+            if (departure.scheduledArrival
                     .difference(DateTime.now())
                     .inMinutes >=
                 6)
@@ -191,7 +192,7 @@ class DepartureCard extends StatelessWidget {
                             final l10n = AppLocalizations.of(context)!;
                             final now = DateTime.now();
 
-                            final scheduledArrival = departure.estimatedArrival;
+                            final scheduledArrival = departure.scheduledArrival;
                             final scheduledArrivalStr =
                                 DateFormat.Hm().format(scheduledArrival);
                             final minutesToScheduled =
@@ -259,15 +260,15 @@ class DepartureCard extends StatelessWidget {
                                   ),
                                 // When the trip reaches its terminus, which is
                                 // what says whether this bus gets you there in
-                                // time. `endTime` carries no real date, so only
-                                // its clock time is meaningful.
-                                if (departure.endTime != null &&
+                                // time. `tripArrivalTime` carries no real date,
+                                // so only its clock time is meaningful.
+                                if (departure.tripArrivalTime != null &&
                                     departure.destination != null)
                                   Text(
                                     l10n.arrivesAt(
                                         departure.destination!,
-                                        DateFormat.Hm()
-                                            .format(departure.endTime!)),
+                                        DateFormat.Hm().format(
+                                            departure.tripArrivalTime!)),
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: isHighlighted
@@ -290,34 +291,6 @@ class DepartureCard extends StatelessWidget {
                   // Trailing widgets (right side)
                   Row(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
                     if (departure.realTrip != null) ...[
-                      // Passenger count
-                      if (departure.realTrip?.stats != null)
-                        Builder(builder: (context) {
-                          final color = departure.realTrip!.stats!.passengers >
-                                  departure.realTrip!.stats!.placesToSit +
-                                      departure.realTrip!.stats!.placesToStand
-                              ? Theme.of(context).colorScheme.error
-                              : isHighlighted
-                                  ? Theme.of(context)
-                                      .colorScheme
-                                      .onPrimaryContainer
-                                  : Theme.of(context).colorScheme.onSurface;
-                          return Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.people,
-                                size: 20,
-                                color: color,
-                              ),
-                              Text(
-                                "${departure.realTrip!.stats!.passengers}",
-                                style: TextStyle(fontSize: 16, color: color),
-                              ),
-                            ],
-                          );
-                        }),
-
                       // Track button
                       Column(
                         spacing: 2,
@@ -344,8 +317,9 @@ class DepartureCard extends StatelessWidget {
                                   if (confirmed != true) return;
                                 }
                                 if (!context.mounted) return;
-                                final line = await RouteLinesApi.getLine(
-                                    departure.lineCode);
+                                final line =
+                                    await tib.lines.byCode(departure.lineCode);
+                                if (line == null) return;
                                 // Stops are direction-specific, so the subline
                                 // containing this boarding station tells us which
                                 // way the tracked trip is going. Without this the

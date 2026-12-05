@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
+import 'package:via_mallorca/apis/transit.dart';
 
 /// View model for the station details screen.
 ///
@@ -23,10 +24,8 @@ class StationDetailsViewModel extends ChangeNotifier {
 
   Future<void> fetchDepartures() async {
     try {
-      departures = await DeparturesApi.getDepartures(
-        stationCode: station.code,
-        numberOfDepartures: numberOfDepartures,
-      );
+      departures =
+          await tib.departures.next(station.code, count: numberOfDepartures);
       departuresError = false;
     } catch (_) {
       departuresError = true;

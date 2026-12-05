@@ -24,7 +24,9 @@ class CacheManager {
   /// v5: 2.5.0 added `sector`/`startDate`/`entityId` to [RouteLine] and
   /// `description`/`lineId` to [Subline], none of which are in entries written
   /// by earlier versions.
-  static const int _schemaVersion = 5;
+  /// v6: mallorca_transit_services 3.0.0 changed the JSON of every model, and
+  /// warnings and news now come from TIB's JSON API instead of RSS.
+  static const int _schemaVersion = 6;
 
   static const String _schemaVersionKey = 'cache_schema_version';
 
@@ -156,7 +158,7 @@ class CacheManager {
     const String resourceName = 'stations';
     List<String> data = [];
     for (var station in stations) {
-      data.add(jsonEncode(Station.toJson(station)));
+      data.add(jsonEncode(station.toJson()));
     }
     await _prefs?.setStringList(resourceName, data);
     DateTime expiry = DateTime.now().add(const Duration(days: 2));
@@ -202,7 +204,7 @@ class CacheManager {
   /// Store a single line, shared across every station it serves.
   static Future<void> setLine(RouteLine line) async {
     final String resourceName = '$_linePrefix${line.code}';
-    await _prefs?.setString(resourceName, jsonEncode(RouteLine.toJson(line)));
+    await _prefs?.setString(resourceName, jsonEncode(line.toJson()));
     await setExpiry(resourceName, DateTime.now().add(_lineTtl));
   }
 
@@ -245,7 +247,7 @@ class CacheManager {
     const String resourceName = 'lines';
     List<String> data = [];
     for (var line in lines) {
-      data.add(jsonEncode(RouteLine.toJson(line)));
+      data.add(jsonEncode(line.toJson()));
     }
     await _prefs?.setStringList(resourceName, data);
     DateTime expiry = DateTime.now().add(const Duration(days: 2));
@@ -275,8 +277,8 @@ class CacheManager {
   static Future<void> setWarnings(
       String language, List<TransitWarning> warnings) async {
     final String resourceName = '$_warningsPrefix$language';
-    await _prefs?.setStringList(resourceName,
-        warnings.map((w) => jsonEncode(TransitWarning.toJson(w))).toList());
+    await _prefs?.setStringList(
+        resourceName, warnings.map((w) => jsonEncode(w.toJson())).toList());
     await setExpiry(resourceName, DateTime.now().add(_warningsTtl));
   }
 
@@ -302,8 +304,8 @@ class CacheManager {
   /// Stores the news for [language].
   static Future<void> setNews(String language, List<TransitNews> news) async {
     final String resourceName = '$_newsPrefix$language';
-    await _prefs?.setStringList(resourceName,
-        news.map((n) => jsonEncode(TransitNews.toJson(n))).toList());
+    await _prefs?.setStringList(
+        resourceName, news.map((n) => jsonEncode(n.toJson())).toList());
     await setExpiry(resourceName, DateTime.now().add(_newsTtl));
   }
 

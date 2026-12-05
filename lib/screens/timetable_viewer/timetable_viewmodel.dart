@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:via_mallorca/apis/transit.dart';
 
 class TimetableViewModel extends ChangeNotifier {
   final String lineCode;
 
   /// The line's numeric id, when the caller already has it.
   ///
-  /// Without it [RouteLinesApi.getPdfTimetable] fetches the line first purely
-  /// to read this, costing a whole round trip before the timetable is even
-  /// requested.
+  /// Without it the line is fetched first purely to read this, costing a whole
+  /// round trip before the timetable is even requested.
   final int? lineId;
 
   Uri? _timetableUri;
@@ -26,8 +25,10 @@ class TimetableViewModel extends ChangeNotifier {
 
   Future<void> _fetchTimetable() async {
     try {
-      _timetableUri =
-          await RouteLinesApi.getPdfTimetable(lineCode, lineId: lineId);
+      final id = lineId ?? (await tib.lines.byCode(lineCode))?.id;
+      if (id != null) {
+        _timetableUri = (await tib.timetables.current(id))?.url;
+      }
     } catch (e) {
       _errorMessage = e.toString();
     } finally {

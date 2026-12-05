@@ -8,7 +8,7 @@ class DepartureNotificationViewModel extends ChangeNotifier {
   /// given that much notice, so it is brought down to what fits.
   DepartureNotificationViewModel(this.departure, int defaultLeadTime) {
     departureInMinutes =
-        departure.estimatedArrival.difference(DateTime.now()).inMinutes;
+        departure.scheduledArrival.difference(DateTime.now()).inMinutes;
     timeBeforeDeparture =
         maxLeadTime <= SettingsProvider.minNotificationLeadTime
             ? SettingsProvider.minNotificationLeadTime

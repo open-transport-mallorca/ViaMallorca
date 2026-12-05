@@ -15,7 +15,7 @@ class NewsScreen extends StatefulWidget {
 }
 
 class _NewsScreenState extends State<NewsScreen> {
-  final Set<String> _expanded = {};
+  final Set<int> _expanded = {};
 
   @override
   void initState() {
@@ -102,10 +102,7 @@ class _NewsScreenState extends State<NewsScreen> {
                 _expanded.remove(item.id);
               }
             });
-            if (expanding) {
-              provider.markSeen(item);
-              provider.loadDetails(item);
-            }
+            if (expanding) provider.markSeen(item);
           },
         );
       },
@@ -114,24 +111,13 @@ class _NewsScreenState extends State<NewsScreen> {
 }
 
 String _newsTitle(TransitNews item) {
-  final title = item.title?.trim();
-  return (title == null || title.isEmpty) ? item.link : title;
+  final title = item.title.trim();
+  return title.isEmpty ? item.link.toString() : title;
 }
 
-/// The feed summary as plain text, or null when there is none.
-///
-/// The summary is raw feed HTML (`<p><strong>…`); the paragraphs shown when the
-/// item is expanded are already clean, but this preview has to strip the tags
-/// itself.
+/// The summary as plain text, or null when there is none.
 String? _summaryText(TransitNews item) {
-  final raw = item.summary;
-  if (raw == null) return null;
-  final text = raw
-      .replaceAll(RegExp(r'<[^>]*>'), ' ')
-      .replaceAll('&nbsp;', ' ')
-      .replaceAll('&amp;', '&')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  final text = item.summaryParagraphs.join(' ');
   return text.isEmpty ? null : text;
 }
 
@@ -226,16 +212,12 @@ class _NewsCard extends StatelessWidget {
 }
 
 /// The article's image and body, shown when an item is expanded.
-///
-/// Whether the body is loaded is decided by the provider; this only renders
-/// what is there, plus a spinner while [TransitNews.paragraphs] is still null.
 class _NewsBody extends StatelessWidget {
   const _NewsBody({required this.item, required this.summary});
 
   final TransitNews item;
 
-  /// The cleaned feed summary, shown while the full body is still loading so the
-  /// expanded card is not empty.
+  /// Shown instead of the body when the article has none.
   final String? summary;
 
   @override
@@ -266,20 +248,7 @@ class _NewsBody extends StatelessWidget {
             ),
           ),
         if (image != null) const SizedBox(height: 12),
-        if (paragraphs == null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (summary != null)
-                  Text(summary!, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: 8),
-                const LinearProgressIndicator(),
-              ],
-            ),
-          )
-        else if (paragraphs.isEmpty)
+        if (paragraphs.isEmpty)
           Text(
             summary ?? localizations.newsDetailUnavailable,
             style: theme.textTheme.bodyMedium
@@ -294,8 +263,8 @@ class _NewsBody extends StatelessWidget {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
-            onPressed: () => launchUrl(Uri.parse(item.link),
-                mode: LaunchMode.externalApplication),
+            onPressed: () =>
+                launchUrl(item.link, mode: LaunchMode.externalApplication),
             icon: const Icon(Icons.open_in_new, size: 18),
             label: Text(localizations.openInBrowser),
           ),

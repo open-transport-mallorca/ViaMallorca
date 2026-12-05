@@ -1,11 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:via_mallorca/apis/local_storage.dart';
+import 'package:via_mallorca/apis/transit.dart';
 
 enum ConnectionStatus {
   disconnected,
@@ -78,8 +77,7 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  WebSocketChannel? _channel;
-  StreamSubscription? _locationStream;
+  StreamSubscription<Object>? _locationStream;
 
   bool _isTracking = false;
 
@@ -117,28 +115,21 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     _setConnectionStatus(ConnectionStatus.connecting);
 
-    final routeLine = await RouteLinesApi.getLine(lineCode);
-    lineType = routeLine.type;
-    routeCode = routeLine.code;
+    final routeLine = await tib.lines.byCode(lineCode);
+    lineType = routeLine?.type;
+    routeCode = lineCode;
 
-    _channel = LocationWebSocket.locationChannel(tripId);
-
-    _locationStream = _channel!.stream.listen(
-      (location) {
-        final json = jsonDecode(location) as Map;
-        final type = json['type'];
-
-        if (type == 'position') {
+    _locationStream = tib.realtime.track(tripId).listen(
+      (action) {
+        if (action is BusPosition) {
           hasBusPosition = true;
-        } else if (type == 'esta-info') {
+        } else if (action is RouteStationInfo) {
           hasStationInfo = true;
         }
 
         if (_connectionStatus != ConnectionStatus.connected) {
           _setConnectionStatus(ConnectionStatus.connected);
         }
-
-        final action = LocationWebSocket.locationParser(json);
 
         if (action is BusPosition) {
           currentLocation = LatLng(action.lat, action.long);
@@ -208,9 +199,6 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     await _locationStream?.cancel();
     _locationStream = null;
-
-    await _channel?.sink.close();
-    _channel = null;
 
     trackingTripId = null;
     trackingFromStation = null;

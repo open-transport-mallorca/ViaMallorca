@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
+import 'package:via_mallorca/apis/transit.dart';
 
 /// View model for the route details screen.
 ///
 /// Receives the lightweight [RouteLine] from the routes list and fetches the
 /// full line (including sessions, towns, holidays and sublines) via
-/// [RouteLinesApi.getLine], which returns richer data than
-/// [RouteLinesApi.getAllLines].
+/// [TibLines.byCode], which returns richer data than [TibLines.all].
 class RouteDetailsViewModel extends ChangeNotifier {
   RouteDetailsViewModel(this.initialLine) {
     _loadDetails();
@@ -15,7 +15,7 @@ class RouteDetailsViewModel extends ChangeNotifier {
 
   final RouteLine initialLine;
 
-  /// The full route line, populated once [RouteLinesApi.getLine] completes.
+  /// The full route line, populated once [TibLines.byCode] completes.
   RouteLine? fullLine;
 
   bool isLoading = true;
@@ -38,7 +38,8 @@ class RouteDetailsViewModel extends ChangeNotifier {
       hasError = false;
       if (!_isDisposed) notifyListeners();
 
-      fullLine = await RouteLinesApi.getLine(initialLine.code);
+      fullLine = await tib.lines.byCode(initialLine.code);
+      hasError = fullLine == null;
     } catch (_) {
       hasError = true;
     } finally {
@@ -56,7 +57,7 @@ class RouteDetailsViewModel extends ChangeNotifier {
       return;
     }
     try {
-      final path = await RouteLinesApi.getPath(subline);
+      final path = await tib.lines.path(subline);
       previewPoints = path.paths.expand((segment) => segment).toList();
       previewStations = subline.stations;
     } catch (_) {

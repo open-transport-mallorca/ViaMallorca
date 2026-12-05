@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:provider/provider.dart';
 import 'package:via_mallorca/apis/location.dart';
+import 'package:via_mallorca/apis/transit.dart';
 import 'package:via_mallorca/cache/cache_manager.dart';
 import 'package:via_mallorca/components/popups/location_denied_popup.dart';
 import 'package:via_mallorca/providers/map_provider.dart';
@@ -27,7 +28,7 @@ class MapViewModel extends ChangeNotifier with WidgetsBindingObserver {
         .setMapController(AnimatedMapController(vsync: vsync));
     _cachedStations = await CacheManager.getAllStations();
     if (_cachedStations.isEmpty) {
-      _cachedStations = await StationsApi.getAllStations();
+      _cachedStations = await tib.stations.all();
       await CacheManager.setAllStations(_cachedStations);
     }
 

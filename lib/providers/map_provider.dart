@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_animations/flutter_map_animations.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import 'package:via_mallorca/apis/transit.dart';
 import 'package:via_mallorca/providers/navigation_provider.dart';
 import 'package:via_mallorca/providers/tracking_provider.dart';
 import 'package:via_mallorca/utils/adapt_color.dart';
@@ -189,7 +190,7 @@ class MapProvider extends ChangeNotifier {
       navigationProvider.setIndex(1);
     }
     FocusScope.of(context).unfocus();
-    final sublines = await RouteLinesApi.getSublines(line);
+    final sublines = await tib.lines.sublines(line);
 
     setMapLoadingProgress(0.3);
 
@@ -199,7 +200,7 @@ class MapProvider extends ChangeNotifier {
 
     for (Subline subline in sublines) {
       List<LatLng> points = [];
-      final route = await RouteLinesApi.getPath(subline);
+      final route = await tib.lines.path(subline);
       for (List<LatLng> routePath in route.paths) {
         for (LatLng point in routePath) {
           points.add(point);

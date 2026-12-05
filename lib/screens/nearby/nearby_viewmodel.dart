@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:via_mallorca/apis/location.dart';
+import 'package:via_mallorca/apis/transit.dart';
 import 'package:via_mallorca/cache/cache_manager.dart';
 import 'package:via_mallorca/utils/station_sort.dart';
 
@@ -47,7 +48,7 @@ class NearbyStopsViewModel extends ChangeNotifier {
     try {
       _cachedStations = await CacheManager.getAllStations();
       if (_cachedStations.isEmpty) {
-        _cachedStations = await StationsApi.getAllStations();
+        _cachedStations = await tib.stations.all();
         await CacheManager.setAllStations(_cachedStations);
       }
 

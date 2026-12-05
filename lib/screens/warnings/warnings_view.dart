@@ -110,6 +110,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
         final warning = warnings[index];
         return _WarningCard(
           warning: warning,
+          affectedLines: provider.affectedLines(warning),
           isHighlighted: provider.isHighlighted(warning, favourites),
           isExpanded: _isExpanded(warning),
           onToggle: () {
@@ -124,19 +125,21 @@ class _WarningsScreenState extends State<WarningsScreen> {
 }
 
 String _warningTitle(TransitWarning warning) {
-  final title = warning.title?.trim();
-  return (title == null || title.isEmpty) ? warning.link : title;
+  final title = warning.title.trim();
+  return title.isEmpty ? warning.link.toString() : title;
 }
 
 class _WarningCard extends StatelessWidget {
   const _WarningCard({
     required this.warning,
+    required this.affectedLines,
     required this.isHighlighted,
     required this.isExpanded,
     required this.onToggle,
   });
 
   final TransitWarning warning;
+  final List<String> affectedLines;
 
   final bool isHighlighted;
 
@@ -147,7 +150,7 @@ class _WarningCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final published = warning.published;
-    final affected = warning.affectedLines ?? const <String>[];
+    final affected = affectedLines;
     return Card(
       color: theme.colorScheme.surfaceContainerHigh,
       child: InkWell(
@@ -229,52 +232,31 @@ class _WarningCard extends StatelessWidget {
   }
 }
 
-class _WarningBody extends StatefulWidget {
+class _WarningBody extends StatelessWidget {
   const _WarningBody({required this.warning});
 
   final TransitWarning warning;
 
   @override
-  State<_WarningBody> createState() => _WarningBodyState();
-}
-
-class _WarningBodyState extends State<_WarningBody> {
-  late final Future<String?> _description = widget.warning.description != null
-      ? Future.value(widget.warning.description)
-      : TransitWarningScraper.description(widget.warning.link);
-
-  @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final paragraphs = warning.paragraphs;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
         Divider(height: 1, color: theme.colorScheme.outlineVariant),
         const SizedBox(height: 12),
-        FutureBuilder<String?>(
-          future: _description,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: LinearProgressIndicator(),
-              );
-            }
-            final text = snapshot.data;
-            if (snapshot.hasError || text == null || text.isEmpty) {
-              // The text is scraped, so it is the first thing to break when the
-              // operator changes their pages. The link still works.
-              return Text(
-                localizations.warningDetailUnavailable,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              );
-            }
-            return Text(text, style: theme.textTheme.bodyMedium);
-          },
-        ),
+        if (paragraphs.isEmpty)
+          // Some warnings are only a title and the attached notice.
+          Text(
+            localizations.warningDetailUnavailable,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          )
+        else
+          Text(paragraphs.join('\n\n'), style: theme.textTheme.bodyMedium),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -282,14 +264,14 @@ class _WarningBodyState extends State<_WarningBody> {
           children: [
             // Most warnings attach a notice PDF - often a stop map - which is
             // the part the description text cannot convey.
-            if (widget.warning.documentUrl != null)
+            if (warning.documentUrl != null)
               FilledButton.tonalIcon(
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => WarningPdfScreen(
-                      title: _warningTitle(widget.warning),
-                      url: widget.warning.documentUrl!,
+                      title: _warningTitle(warning),
+                      url: warning.documentUrl.toString(),
                     ),
                   ),
                 ),
@@ -297,8 +279,8 @@ class _WarningBodyState extends State<_WarningBody> {
                 label: Text(localizations.viewNotice),
               ),
             TextButton.icon(
-              onPressed: () => launchUrl(Uri.parse(widget.warning.link),
-                  mode: LaunchMode.externalApplication),
+              onPressed: () =>
+                  launchUrl(warning.link, mode: LaunchMode.externalApplication),
               icon: const Icon(Icons.open_in_new, size: 18),
               label: Text(localizations.openInBrowser),
             ),

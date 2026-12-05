@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
+import 'package:via_mallorca/apis/transit.dart';
 import 'package:via_mallorca/cache/cache_manager.dart';
 import 'package:via_mallorca/extensions/remove_punctuation.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
@@ -35,7 +36,7 @@ class RoutesViewModel extends ChangeNotifier {
   Future<void> _initialize() async {
     _cachedLines = await CacheManager.getAllLines();
     if (_cachedLines.isEmpty) {
-      _cachedLines = await RouteLinesApi.getAllLines();
+      _cachedLines = await tib.lines.all();
       CacheManager.setAllLines(_cachedLines);
     }
 
