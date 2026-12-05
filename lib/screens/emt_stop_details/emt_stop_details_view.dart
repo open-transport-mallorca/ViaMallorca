@@ -8,6 +8,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:via_mallorca/components/app_bar.dart';
 import 'package:via_mallorca/components/bottom_sheets/emt_stop/emt_departure_card.dart';
+import 'package:via_mallorca/screens/emt_line_details/emt_line_details_view.dart';
 import 'package:via_mallorca/components/bottom_sheets/emt_stop/emt_stop_viewmodel.dart';
 import 'package:via_mallorca/components/map/station_map_preview.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
@@ -214,7 +215,11 @@ class _Lines extends StatelessWidget {
         runSpacing: 10,
         children: [
           for (final line in lines ?? <EmtLine>[])
-            EmtLineBadge(code: line.code, color: Color(line.color)),
+            EmtLineBadge(
+              code: line.code,
+              color: Color(line.color),
+              onTap: () => openEmtLineDetails(context, line),
+            ),
           if (lines == null) const EmtLineBadge(code: '00'),
         ],
       ),

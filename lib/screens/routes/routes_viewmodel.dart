@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
-import 'package:via_mallorca/apis/transit.dart';
-import 'package:via_mallorca/cache/cache_manager.dart';
+import 'package:via_mallorca/apis/lines_api.dart';
 import 'package:via_mallorca/extensions/remove_punctuation.dart';
+import 'package:via_mallorca/models/emt_line_key.dart';
+import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
 
 /// Marks the start of a sector's run of routes in [RoutesViewModel.groupedRoutes].
 ///
-/// [sector] is the operator's own value — a number like `"300"`, `"Metro"`,
-/// `"Tren"`, or null for lines it files under nothing.
+/// [sector] is TIB's own value — a number like `"300"`, `"Metro"`, `"Tren"`,
+/// or null for lines it files under nothing.
 class SectorHeader {
-  const SectorHeader(this.sector);
+  const SectorHeader(this.sector) : isEmt = false;
+
+  /// Opens EMT's lines, which have no sectors.
+  const SectorHeader.emt()
+      : sector = null,
+        isEmt = true;
 
   final String? sector;
+  final bool isEmt;
 }
 
 class RoutesViewModel extends ChangeNotifier {
@@ -20,27 +27,37 @@ class RoutesViewModel extends ChangeNotifier {
   final TextEditingController searchController = TextEditingController();
 
   List<RouteLine> _cachedLines = [];
+  List<EmtLine> _emtLines = [];
   bool _isLoading = true;
-  List<RouteLine> searchResults = [];
   bool onlyFavourites = false;
+
+  /// `null` for every operator.
+  TransitOperator? operator;
 
   RoutesViewModel(this.favoritesProvider) {
     _initialize();
-    searchController.addListener(_onSearchTextChanged);
+    searchController.addListener(notifyListeners);
   }
 
   bool get isLoading => _isLoading;
 
   String get searchQuery => searchController.text;
 
+  /// One operator failing to load leaves only its lines out.
   Future<void> _initialize() async {
-    _cachedLines = await CacheManager.getAllLines();
-    if (_cachedLines.isEmpty) {
-      _cachedLines = await tib.lines.all();
-      CacheManager.setAllLines(_cachedLines);
-    }
+    final (tibLines, emtLines) = await (
+      LinesApi.tibLines().catchError((_) => <RouteLine>[]),
+      LinesApi.emtLines().catchError((_) => <EmtLine>[]),
+    ).wait;
+    _cachedLines = tibLines;
+    _emtLines = emtLines;
 
     _isLoading = false;
+    notifyListeners();
+  }
+
+  void setOperator(TransitOperator? value) {
+    operator = value;
     notifyListeners();
   }
 
@@ -49,46 +66,38 @@ class RoutesViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _onSearchTextChanged() {
-    if (onlyFavourites) onlyFavourites = false;
-    searchResults = _cachedLines.where((route) {
-      final normalizedQuery =
-          searchController.text.toLowerCase().removePunctuation();
-      return route.name
-              .toLowerCase()
-              .removePunctuation()
-              .contains(normalizedQuery) ||
-          route.code
-              .toString()
-              .toLowerCase()
-              .removePunctuation()
-              .contains(normalizedQuery);
-    }).toList();
-    notifyListeners();
+  bool _matches(String code, String name, String key) {
+    final query = searchController.text.toLowerCase().removePunctuation();
+    bool has(String text) =>
+        text.toLowerCase().removePunctuation().contains(query);
+    return (!onlyFavourites ||
+            favoritesProvider.favoriteRoutes.contains(key)) &&
+        (query.isEmpty || has(code) || has(name));
   }
 
-  List<RouteLine> get filteredRoutes {
-    if (onlyFavourites) {
-      return _cachedLines
-          .where((route) =>
-              favoritesProvider.favoriteRoutes.contains(route.code.toString()))
+  List<RouteLine> get filteredRoutes => operator == TransitOperator.emt
+      ? const []
+      : _cachedLines
+          .where((line) => _matches(line.code, line.name, line.code))
           .toList();
-    }
-    return searchResults.isEmpty && searchController.text.isEmpty
-        ? _cachedLines
-        : searchResults;
-  }
 
-  /// [filteredRoutes] laid out for a flat list, with a [SectorHeader] opening
-  /// each group.
+  List<EmtLine> get filteredEmtLines => operator == TransitOperator.tib
+      ? const []
+      : _emtLines
+          .where((line) => _matches(line.code, line.name, line.key))
+          .toList();
+
+  /// TIB's [filteredRoutes] and then [filteredEmtLines], laid out for a flat
+  /// list with a [SectorHeader] opening each group.
   ///
-  /// The operator files every line under a sector, which splits an otherwise
+  /// TIB files every line under a sector, which splits an otherwise
   /// undifferentiated list of 80-odd routes into a handful of runs.
   List<Object> get groupedRoutes {
     final bySector = <String?, List<RouteLine>>{};
     for (final route in filteredRoutes) {
       bySector.putIfAbsent(route.sector, () => []).add(route);
     }
+    final emtLines = filteredEmtLines;
 
     final sectors = bySector.keys.toList()
       ..sort((a, b) {
@@ -106,6 +115,10 @@ class RoutesViewModel extends ChangeNotifier {
         SectorHeader(sector),
         ...bySector[sector]!,
       ],
+      if (emtLines.isNotEmpty) ...[
+        const SectorHeader.emt(),
+        ...emtLines,
+      ],
     ];
   }
 
@@ -120,7 +133,7 @@ class RoutesViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
-    searchController.removeListener(_onSearchTextChanged);
+    searchController.removeListener(notifyListeners);
     searchController.dispose();
     super.dispose();
   }

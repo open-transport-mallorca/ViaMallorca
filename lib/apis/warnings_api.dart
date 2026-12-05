@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
+import 'package:via_mallorca/apis/lines_api.dart';
 import 'package:via_mallorca/apis/transit.dart';
-import 'package:via_mallorca/cache/cache_manager.dart';
 
 /// Fetches the operator's service warnings.
 class WarningsApi {
@@ -29,11 +29,7 @@ class WarningsApi {
   /// loaded: the warnings are still worth showing without them.
   static Future<Map<int, String>> lineCodes() async {
     try {
-      var lines = await CacheManager.getAllLines();
-      if (lines.isEmpty) {
-        lines = await tib.lines.all();
-        await CacheManager.setAllLines(lines);
-      }
+      final lines = await LinesApi.tibLines();
       return {for (final line in lines) line.id: line.code};
     } catch (e) {
       debugPrint('Could not load line codes for warnings: $e');

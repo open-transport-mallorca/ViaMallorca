@@ -65,10 +65,11 @@ class EmtDepartureCard extends StatelessWidget {
 
 /// Falls back to the theme while the line's colour isn't known.
 class EmtLineBadge extends StatelessWidget {
-  const EmtLineBadge({super.key, required this.code, this.color});
+  const EmtLineBadge({super.key, required this.code, this.color, this.onTap});
 
   final String code;
   final Color? color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -79,18 +80,22 @@ class EmtLineBadge extends StatelessWidget {
         : ThemeData.estimateBrightnessForColor(background) == Brightness.dark
             ? Colors.white
             : Colors.black;
-    return Container(
-      constraints: const BoxConstraints(minWidth: 40),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: background,
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
         borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        code,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-            fontSize: 16, fontWeight: FontWeight.bold, color: foreground),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Text(
+            code,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 16, fontWeight: FontWeight.bold, color: foreground),
+          ),
+        ),
       ),
     );
   }

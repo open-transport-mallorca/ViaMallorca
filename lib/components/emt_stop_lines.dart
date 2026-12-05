@@ -3,6 +3,7 @@ import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:via_mallorca/apis/stops_api.dart';
 import 'package:via_mallorca/components/bottom_sheets/emt_stop/emt_departure_card.dart';
+import 'package:via_mallorca/screens/emt_line_details/emt_line_details_view.dart';
 
 /// The lines serving an EMT stop, as badges in their colours.
 class EmtStopLines extends StatefulWidget {
@@ -31,7 +32,11 @@ class _EmtStopLinesState extends State<EmtStopLines> {
           runSpacing: 10,
           children: [
             for (final line in snapshot.data ?? <EmtLine>[])
-              EmtLineBadge(code: line.code, color: Color(line.color)),
+              EmtLineBadge(
+                code: line.code,
+                color: Color(line.color),
+                onTap: () => openEmtLineDetails(context, line),
+              ),
           ],
         );
       },

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:via_mallorca/components/bottom_sheets/emt_stop/emt_departure_card.dart';
+import 'package:via_mallorca/screens/emt_line_details/emt_line_details_view.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
 import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
@@ -134,7 +135,11 @@ class _EmtStopSheetState extends State<EmtStopSheet> {
         runSpacing: 10,
         children: [
           for (final line in lines ?? <EmtLine>[])
-            EmtLineBadge(code: line.code, color: Color(line.color)),
+            EmtLineBadge(
+              code: line.code,
+              color: Color(line.color),
+              onTap: () => openEmtLineDetails(context, line),
+            ),
           if (lines == null) const EmtLineBadge(code: '00'),
         ],
       ),

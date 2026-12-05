@@ -302,16 +302,18 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                 ? mapProvider.customStations[0]
                 : mapProvider
                     .customStations[mapProvider.customWay == Way.way ? 0 : 1])
-            .map((station) => Marker(
+            .map((stop) => Marker(
                   width: StationMarker.defaultSize,
                   height: StationMarker.defaultSize,
                   alignment: Alignment.topCenter,
-                  point: LatLng(station.lat, station.long),
+                  point: LatLng(stop.lat, stop.long),
                   child: GestureDetector(
-                    onTap: () => showStopSheet(context, TibStop(station)),
+                    onTap: () => showStopSheet(context, stop),
                     // The stop the trip departs from is picked out in a distinct
                     // colour; the rest of the route's stops share one accent.
-                    child: station.id == trackingProvider.trackingFromStation
+                    child: stop is TibStop &&
+                            stop.station.id ==
+                                trackingProvider.trackingFromStation
                         ? StationMarker(
                             color: Theme.of(context).colorScheme.tertiary,
                             onColor: Theme.of(context).colorScheme.onTertiary,
