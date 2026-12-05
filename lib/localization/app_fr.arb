@@ -188,5 +188,6 @@
   "busNumber": "Bus {number}",
   "noTimetable": "Aucun horaire disponible pour cette ligne.",
   "morningInterval": "Matin : toutes les {minutes} min",
-  "afternoonInterval": "Après-midi : toutes les {minutes} min"
+  "afternoonInterval": "Après-midi : toutes les {minutes} min",
+  "bay": "Quai {bays}"
 }

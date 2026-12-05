@@ -188,5 +188,6 @@
   "busNumber": "Bus {number}",
   "noTimetable": "No hi ha horari disponible per a aquesta línia.",
   "morningInterval": "Matins: cada {minutes} min",
-  "afternoonInterval": "Capvespres: cada {minutes} min"
+  "afternoonInterval": "Capvespres: cada {minutes} min",
+  "bay": "Dàrsena {bays}"
 }

@@ -290,6 +290,7 @@ class _DeparturesSection extends StatelessWidget {
                         station: station,
                         departure: departure,
                         restriction: restrictions[departure.lineCode],
+                        bays: viewModel.bays[departure.tripId] ?? const [],
                       ),
               ),
           ],

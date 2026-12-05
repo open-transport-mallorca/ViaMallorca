@@ -325,5 +325,13 @@
         "type": "int"
       }
     }
+  },
+  "bay": "Bay {bays}",
+  "@bay": {
+    "placeholders": {
+      "bays": {
+        "type": "String"
+      }
+    }
   }
 }

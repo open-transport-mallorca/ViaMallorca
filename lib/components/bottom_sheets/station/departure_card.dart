@@ -28,6 +28,7 @@ class DepartureCard extends StatelessWidget {
       required this.station,
       this.isHighlighted = false,
       this.restriction,
+      this.bays = const [],
       this.isTracked = false});
 
   final Departure departure;
@@ -39,6 +40,9 @@ class DepartureCard extends StatelessWidget {
   /// Either direction matters to a passenger standing here: a drop-off only
   /// stop cannot be boarded, and a pick-up only stop cannot be alighted at.
   final StopRestriction? restriction;
+
+  /// Where the bus leaves from at a bus station, e.g. `[14, 16]`.
+  final List<String> bays;
 
   /// Whether this departure is the trip currently being tracked, which outlines
   /// the card.
@@ -173,6 +177,7 @@ class DepartureCard extends StatelessWidget {
 
                         if (restriction != null)
                           _StopRestrictionBadge(restriction!),
+                        if (bays.isNotEmpty) _BayBadge(bays),
 
                         // Subtitle content
                         Text(
@@ -518,6 +523,42 @@ class DepartureCard extends StatelessWidget {
           child: Text(AppLocalizations.of(context)!.openSettings),
         ),
       ],
+    );
+  }
+}
+
+class _BayBadge extends StatelessWidget {
+  const _BayBadge(this.bays);
+
+  final List<String> bays;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 2),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: scheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Icon(Icons.signpost_outlined,
+                size: 14, color: scheme.onSecondaryContainer),
+            Text(
+              AppLocalizations.of(context)!.bay(bays.join(' / ')),
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: scheme.onSecondaryContainer),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

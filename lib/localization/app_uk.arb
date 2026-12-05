@@ -188,5 +188,6 @@
   "busNumber": "Автобус {number}",
   "noTimetable": "Для цього маршруту немає розкладу.",
   "morningInterval": "Зранку: кожні {minutes} хв",
-  "afternoonInterval": "Удень: кожні {minutes} хв"
+  "afternoonInterval": "Удень: кожні {minutes} хв",
+  "bay": "Платформа {bays}"
 }

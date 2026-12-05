@@ -188,5 +188,6 @@
   "busNumber": "Bus {number}",
   "noTimetable": "No hay horario disponible para esta línea.",
   "morningInterval": "Mañanas: cada {minutes} min",
-  "afternoonInterval": "Tardes: cada {minutes} min"
+  "afternoonInterval": "Tardes: cada {minutes} min",
+  "bay": "Dársena {bays}"
 }
