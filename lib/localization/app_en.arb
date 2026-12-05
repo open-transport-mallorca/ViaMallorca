@@ -308,5 +308,22 @@
         "type": "int"
       }
     }
+  },
+  "noTimetable": "No timetable available for this line.",
+  "morningInterval": "Mornings: every {minutes} min",
+  "afternoonInterval": "Afternoons: every {minutes} min",
+  "@morningInterval": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@afternoonInterval": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -185,5 +185,8 @@
   "clear": "Очистити",
   "cacheCleared": "Збережені дані очищено",
   "atStop": "На зупинці",
-  "busNumber": "Автобус {number}"
+  "busNumber": "Автобус {number}",
+  "noTimetable": "Для цього маршруту немає розкладу.",
+  "morningInterval": "Зранку: кожні {minutes} хв",
+  "afternoonInterval": "Удень: кожні {minutes} хв"
 }

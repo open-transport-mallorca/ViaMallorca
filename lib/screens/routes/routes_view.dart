@@ -6,6 +6,7 @@ import 'package:via_mallorca/components/search_bar.dart';
 import 'package:via_mallorca/models/emt_line_key.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
 import 'package:via_mallorca/screens/emt_line_details/emt_line_details_view.dart';
+import 'package:via_mallorca/screens/emt_timetable/emt_timetable_view.dart';
 import 'package:via_mallorca/screens/route_details/route_details_view.dart';
 import 'package:via_mallorca/screens/timetable_viewer/timetable_view.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
@@ -263,11 +264,25 @@ class EmtRouteTile extends StatelessWidget {
           ),
           leading: EmtLineBadge(code: line.code, color: Color(line.color)),
           title: Text(line.name),
-          trailing: IconButton(
-            icon: Icon(isFavorite ? Icons.star : Icons.star_outline),
-            onPressed: () => isFavorite
-                ? favoritesProvider.removeFavoriteRoute(line.key)
-                : favoritesProvider.addFavoriteRoute(line.key),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EmtTimetableScreen(line: line),
+                  ),
+                ),
+                icon: const Icon(Icons.access_time_filled_rounded),
+              ),
+              IconButton(
+                icon: Icon(isFavorite ? Icons.star : Icons.star_outline),
+                onPressed: () => isFavorite
+                    ? favoritesProvider.removeFavoriteRoute(line.key)
+                    : favoritesProvider.addFavoriteRoute(line.key),
+              ),
+            ],
           ),
           onTap: () {
             FocusManager.instance.primaryFocus?.unfocus();

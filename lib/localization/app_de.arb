@@ -185,5 +185,8 @@
   "clear": "Löschen",
   "cacheCleared": "Gespeicherte Daten gelöscht",
   "atStop": "An der Haltestelle",
-  "busNumber": "Bus {number}"
+  "busNumber": "Bus {number}",
+  "noTimetable": "Für diese Linie ist kein Fahrplan verfügbar.",
+  "morningInterval": "Vormittags: alle {minutes} Min.",
+  "afternoonInterval": "Nachmittags: alle {minutes} Min."
 }

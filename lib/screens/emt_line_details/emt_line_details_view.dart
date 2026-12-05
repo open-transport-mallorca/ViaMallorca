@@ -12,6 +12,7 @@ import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
 import 'package:via_mallorca/providers/map_provider.dart';
 import 'package:via_mallorca/providers/navigation_provider.dart';
+import 'package:via_mallorca/screens/emt_timetable/emt_timetable_view.dart';
 import 'package:via_mallorca/screens/stop_details.dart';
 import 'package:via_mallorca/utils/adapt_color.dart';
 import 'emt_line_details_viewmodel.dart';
@@ -64,15 +65,35 @@ class EmtLineDetailsScreen extends StatelessWidget {
                       ),
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: viewModel.selected == null
-                              ? null
-                              : () => _openOnMap(context, viewModel),
-                          icon: const Icon(Icons.map_outlined),
-                          label: Text(AppLocalizations.of(context)!.viewOnMap),
-                        ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: viewModel.selected == null
+                                  ? null
+                                  : () => _openOnMap(context, viewModel),
+                              icon: const Icon(Icons.map_outlined),
+                              label:
+                                  Text(AppLocalizations.of(context)!.viewOnMap),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: FilledButton.tonalIcon(
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => EmtTimetableScreen(
+                                      line: line, subline: viewModel.selected),
+                                ),
+                              ),
+                              icon:
+                                  const Icon(Icons.access_time_filled_rounded),
+                              label:
+                                  Text(AppLocalizations.of(context)!.timetable),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     _Directions(viewModel: viewModel),

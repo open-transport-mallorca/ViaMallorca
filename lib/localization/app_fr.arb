@@ -185,5 +185,8 @@
   "clear": "Effacer",
   "cacheCleared": "Données enregistrées effacées",
   "atStop": "À l'arrêt",
-  "busNumber": "Bus {number}"
+  "busNumber": "Bus {number}",
+  "noTimetable": "Aucun horaire disponible pour cette ligne.",
+  "morningInterval": "Matin : toutes les {minutes} min",
+  "afternoonInterval": "Après-midi : toutes les {minutes} min"
 }
