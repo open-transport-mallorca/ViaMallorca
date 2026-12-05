@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:provider/provider.dart';
 import 'package:via_mallorca/components/operator_avatar.dart';
 import 'package:via_mallorca/components/operator_chips.dart';
@@ -100,8 +101,9 @@ class StationTile extends StatelessWidget {
           leading: OperatorAvatar(operator: stop.operator),
           title: Text(stop.name, style: const TextStyle(fontSize: 18)),
           subtitle: Text(switch (stop) {
-            TibStop(:final station) => station.ref ?? "",
-            EmtPalmaStop() => stop.code,
+            TibStop(station: Station(:final ref?)) when ref.isNotEmpty =>
+              '${stop.code} · $ref',
+            _ => stop.code,
           }),
           trailing: IconButton(
             icon: Icon(isFavorite ? Icons.star : Icons.star_outline),
