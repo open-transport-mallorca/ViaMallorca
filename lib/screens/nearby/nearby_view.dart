@@ -3,7 +3,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 import 'package:via_mallorca/components/emt_stop_lines.dart';
 import 'package:via_mallorca/components/operator_avatar.dart';
-import 'package:via_mallorca/components/operator_chips.dart';
 import 'package:via_mallorca/components/popups/location_denied_popup.dart';
 import 'package:via_mallorca/components/skeletons/nearby_card_skeleton.dart';
 import 'package:via_mallorca/components/station_line_labels/station_line_labels_view.dart';
@@ -48,10 +47,6 @@ class NearbyStops extends StatelessWidget {
                     child: Text(AppLocalizations.of(context)!.nearbyStations,
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 20)),
-                  ),
-                  OperatorChips(
-                    selected: viewModel.operator,
-                    onSelected: viewModel.setOperator,
                   ),
                   if (viewModel.locationPermission ==
                           LocationPermission.always ||

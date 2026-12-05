@@ -9,22 +9,18 @@ class NearbyStopsViewModel extends ChangeNotifier {
   LocationPermission _locationPermission = LocationPermission.denied;
   List<Stop> _stationsByDistance = [];
 
-  /// `null` for every operator.
-  TransitOperator? operator;
   Position? _currentLocation;
   bool _isLoading = false;
   String? _errorMessage;
 
   LocationPermission get locationPermission => _locationPermission;
 
-  /// Every known stop of [operator], nearest first.
+  /// Every known stop, nearest first.
   ///
   /// Not truncated here: how many of these to show is a user preference, and
   /// slicing at the point of display means changing it re-renders the list
   /// without refetching and re-sorting everything.
-  Iterable<Stop> get stationsByDistance => operator == null
-      ? _stationsByDistance
-      : _stationsByDistance.where((stop) => stop.operator == operator);
+  Iterable<Stop> get stationsByDistance => _stationsByDistance;
   Position? get currentLocation => _currentLocation;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -58,11 +54,6 @@ class NearbyStopsViewModel extends ChangeNotifier {
       _errorMessage = e.toString();
     }
     _isLoading = false;
-    notifyListeners();
-  }
-
-  void setOperator(TransitOperator? value) {
-    operator = value;
     notifyListeners();
   }
 
