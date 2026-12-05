@@ -299,5 +299,14 @@
   "clearCacheDialogTitle": "Clear cached data?",
   "clearCacheDialogSubtitle": "Stops, lines and map tiles will be downloaded again the next time they are needed. Your favourites and settings are not affected.",
   "clear": "Clear",
-  "cacheCleared": "Cached data cleared"
+  "cacheCleared": "Cached data cleared",
+  "atStop": "At the stop",
+  "busNumber": "Bus {number}",
+  "@busNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

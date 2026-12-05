@@ -183,5 +183,7 @@
   "clearCacheDialogTitle": "Effacer les données enregistrées ?",
   "clearCacheDialogSubtitle": "Les arrêts, les lignes et les tuiles de carte seront téléchargés à nouveau lorsqu'ils seront nécessaires. Vos favoris et vos paramètres ne sont pas affectés.",
   "clear": "Effacer",
-  "cacheCleared": "Données enregistrées effacées"
+  "cacheCleared": "Données enregistrées effacées",
+  "atStop": "À l'arrêt",
+  "busNumber": "Bus {number}"
 }

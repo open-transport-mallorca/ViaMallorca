@@ -183,5 +183,7 @@
   "clearCacheDialogTitle": "Gespeicherte Daten löschen?",
   "clearCacheDialogSubtitle": "Haltestellen, Linien und Kartenkacheln werden bei Bedarf erneut geladen. Deine Favoriten und Einstellungen bleiben erhalten.",
   "clear": "Löschen",
-  "cacheCleared": "Gespeicherte Daten gelöscht"
+  "cacheCleared": "Gespeicherte Daten gelöscht",
+  "atStop": "An der Haltestelle",
+  "busNumber": "Bus {number}"
 }

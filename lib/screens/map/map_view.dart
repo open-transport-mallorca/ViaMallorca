@@ -13,7 +13,8 @@ import 'package:provider/provider.dart';
 import 'package:quick_actions/quick_actions.dart';
 import 'package:via_mallorca/apis/notification.dart';
 import 'package:via_mallorca/cache/cache_manager.dart';
-import 'package:via_mallorca/components/bottom_sheets/station/station_view.dart';
+import 'package:via_mallorca/apis/stops_api.dart';
+import 'package:via_mallorca/components/bottom_sheets/stop_sheet.dart';
 import 'package:via_mallorca/components/map/bus_info.dart';
 import 'package:via_mallorca/components/map/bus_tracker.dart';
 import 'package:via_mallorca/components/map/route_way_switcher.dart';
@@ -21,6 +22,7 @@ import 'package:via_mallorca/components/map/station_marker.dart';
 import 'package:via_mallorca/components/map/tracked_route_polylines.dart';
 import 'package:via_mallorca/components/map/untrack_buttons.dart';
 import 'package:via_mallorca/components/map/update_location_buttons.dart';
+import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/map_provider.dart';
 import 'package:via_mallorca/providers/navigation_provider.dart';
 import 'package:via_mallorca/providers/notifications_provider.dart';
@@ -92,16 +94,14 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     if (payload == null) return;
     if (payload.startsWith('station_')) {
       try {
-        final cachedStations = await CacheManager.getAllStations();
-
-        final stationCode = payload.substring('station_'.length);
-        final station = cachedStations.firstWhere(
-          (s) => s.code == stationCode,
+        final key = payload.substring('station_'.length);
+        final stop = (await StopsApi.all()).firstWhere(
+          (s) => s.key == key,
           orElse: () => throw Exception("Station not found"),
         );
 
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          jumpToStation(station, null);
+          jumpToStop(stop, null);
         });
       } catch (e) {
         debugPrint("Error resolving tile payload: $e");
@@ -127,7 +127,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         );
 
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          jumpToStation(station, viaPayload.tripId);
+          jumpToStop(TibStop(station), viaPayload.tripId);
         });
       } catch (e) {
         debugPrint("Error parsing notification payload: $e");
@@ -135,24 +135,13 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     }
   }
 
-  void jumpToStation(Station station, int? tripId) {
+  void jumpToStop(Stop stop, int? tripId) {
     Provider.of<NavigationProvider>(context, listen: false).setIndex(1);
     Provider.of<MapProvider>(context, listen: false).updateLocation(
-      LatLng(station.lat, station.long),
+      LatLng(stop.lat, stop.long),
       18,
     );
-    final sheet = showBottomSheet(
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(10.0)),
-      ),
-      context: context,
-      builder: (_) => StationSheet(
-        station: station,
-        highlightedDepartureId: tripId,
-      ),
-    );
-    Provider.of<MapProvider>(context, listen: false)
-        .registerStationSheet(sheet);
+    showStopSheet(context, stop, highlightedDepartureId: tripId);
   }
 
   @override
@@ -279,27 +268,24 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             ),
           );
         },
-        markers: viewModel.cachedStations
-            .map((station) => Marker(
+        markers: viewModel.stops
+            .map((stop) => Marker(
                   width: StationMarker.defaultSize,
                   height: StationMarker.defaultSize,
                   alignment: Alignment.topCenter,
-                  point: LatLng(station.lat, station.long),
+                  point: LatLng(stop.lat, stop.long),
                   child: GestureDetector(
-                    onTap: () {
-                      final sheet = showBottomSheet(
-                          shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(10.0))),
-                          context: context,
-                          builder: (context) => StationSheet(station: station));
-                      Provider.of<MapProvider>(context, listen: false)
-                          .registerStationSheet(sheet);
+                    onTap: () => showStopSheet(context, stop),
+                    child: switch (stop.operator) {
+                      TransitOperator.tib => StationMarker(
+                          color: Theme.of(context).colorScheme.primary,
+                          onColor: Theme.of(context).colorScheme.onPrimary,
+                        ),
+                      TransitOperator.emt => StationMarker(
+                          color: Theme.of(context).colorScheme.tertiary,
+                          onColor: Theme.of(context).colorScheme.onTertiary,
+                        ),
                     },
-                    child: StationMarker(
-                      color: Theme.of(context).colorScheme.primary,
-                      onColor: Theme.of(context).colorScheme.onPrimary,
-                    ),
                   ),
                 ))
             .toList(),
@@ -322,16 +308,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   alignment: Alignment.topCenter,
                   point: LatLng(station.lat, station.long),
                   child: GestureDetector(
-                    onTap: () {
-                      final sheet = showBottomSheet(
-                          shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(10.0))),
-                          context: context,
-                          builder: (context) => StationSheet(station: station));
-                      Provider.of<MapProvider>(context, listen: false)
-                          .registerStationSheet(sheet);
-                    },
+                    onTap: () => showStopSheet(context, TibStop(station)),
                     // The stop the trip departs from is picked out in a distinct
                     // colour; the rest of the route's stops share one accent.
                     child: station.id == trackingProvider.trackingFromStation

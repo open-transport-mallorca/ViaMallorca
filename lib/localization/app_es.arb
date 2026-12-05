@@ -183,5 +183,7 @@
   "clearCacheDialogTitle": "¿Borrar los datos guardados?",
   "clearCacheDialogSubtitle": "Las paradas, las líneas y las teselas del mapa se descargarán de nuevo cuando se necesiten. Tus favoritos y ajustes no se ven afectados.",
   "clear": "Borrar",
-  "cacheCleared": "Datos guardados borrados"
+  "cacheCleared": "Datos guardados borrados",
+  "atStop": "En la parada",
+  "busNumber": "Bus {number}"
 }
