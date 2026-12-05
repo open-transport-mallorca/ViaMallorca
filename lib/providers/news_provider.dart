@@ -6,9 +6,7 @@ import 'package:via_mallorca/cache/cache_manager.dart';
 
 /// The operator's news, and which items the user has already read.
 ///
-/// The counterpart to `WarningsProvider`, with two differences: news has no
-/// per-line data, and its bodies and images are fetched one at a time when an
-/// item is opened rather than for the whole list up front.
+/// The counterpart to `WarningsProvider`, without the per-line data.
 class NewsProvider extends ChangeNotifier {
   List<TransitNews> _news = const [];
   late Set<String> _seen = LocalStorageApi.getShownNews().toSet();
@@ -23,10 +21,6 @@ class NewsProvider extends ChangeNotifier {
   /// The language the loaded news was fetched in, so a language change refetches
   /// rather than showing the previous one's text.
   Language? _loadedLanguage;
-
-  /// Ids whose details are being fetched, so a rebuild mid-fetch does not start
-  /// a second request for the same item.
-  final Set<String> _loadingDetails = {};
 
   List<TransitNews> get news => _news;
   bool get isLoading => _isLoading;
@@ -47,15 +41,8 @@ class NewsProvider extends ChangeNotifier {
     return published != null && baseline != null && published.isAfter(baseline);
   }
 
-  /// A read-state key that is the same for one item in every language.
-  ///
-  /// The id is the item's page URL, which carries the feed language; the slug
-  /// after it is shared across languages. See `WarningsProvider`.
-  static String _seenKey(TransitNews item) {
-    final segments = Uri.tryParse(item.id)?.pathSegments;
-    if (segments == null || segments.isEmpty) return item.id;
-    return segments.last;
-  }
+  /// The id is the same in every language, see `WarningsProvider`.
+  static String _seenKey(TransitNews item) => '${item.id}';
 
   /// Loads the news for [locale], from cache when it is still fresh.
   Future<void> load(Locale locale, {bool force = false}) async {
@@ -94,27 +81,6 @@ class NewsProvider extends ChangeNotifier {
       _hasFailed = true;
     } finally {
       _isLoading = false;
-      notifyListeners();
-    }
-  }
-
-  /// Fetches [item]'s body and image if they are not loaded yet.
-  ///
-  /// Called when an item is opened. The fetched fields are written onto the
-  /// cached model too, so scrolling back to an item already read does not
-  /// refetch within the cache's lifetime.
-  Future<void> loadDetails(TransitNews item) async {
-    if (item.paragraphs != null || _loadingDetails.contains(item.id)) return;
-    _loadingDetails.add(item.id);
-    try {
-      await NewsApi.loadDetails(item);
-      if (_loadedLanguage != null) {
-        await CacheManager.setNews(_loadedLanguage!.name, _news);
-      }
-    } catch (e) {
-      debugPrint('Could not load news details for ${item.id}: $e');
-    } finally {
-      _loadingDetails.remove(item.id);
       notifyListeners();
     }
   }

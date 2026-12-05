@@ -1,20 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
+import 'package:via_mallorca/apis/lines_api.dart';
+import 'package:via_mallorca/apis/transit.dart';
+import 'package:via_mallorca/cache/cache_manager.dart';
 
-/// Fetches the operator's service warnings.
+/// Fetches both operators' service warnings.
 class WarningsApi {
-  /// How many warnings to keep. The feed is ordered newest first and anything
-  /// past the first screenful is of no practical use to a passenger, while each
-  /// one costs a page fetch to learn its details.
-  static const int maxWarnings = 20;
-
-  /// How many warning pages to fetch details for at once.
-  ///
-  /// The affected lines and the full text are only on the warning's own page,
-  /// so filling them in means one request each. Kept low to avoid hammering a
-  /// server the package's own docs describe as unstable.
-  static const int _detailConcurrency = 4;
-
   /// The feed language closest to [locale].
   ///
   /// The operator publishes in four languages, which is fewer than the app
@@ -29,47 +20,46 @@ class WarningsApi {
     };
   }
 
-  /// The current warnings, without the fields that have to be scraped.
+  /// The current warnings, complete with their text and affected lines.
+  static Future<List<TransitWarning>> fetch(Language language) =>
+      tib.warnings.all(language: language);
+
+  /// EMT's alerts, from cache when they're still fresh.
   ///
-  /// Returned first so the list can be shown immediately; call [withDetails]
-  /// to fill in the rest.
-  static Future<List<TransitWarning>> fetch(Language language) async {
-    final warnings = await TransitRss.getWarnings(language);
-    return warnings.take(maxWarnings).toList();
+  /// Titles come in all four languages, but descriptions only in Catalan and
+  /// Spanish, so English and German get Spanish ones.
+  static Future<List<EmtAlert>> fetchEmt(Language language,
+      {bool force = false}) async {
+    final cached =
+        force ? null : await CacheManager.getEmtAlerts(language.name);
+    if (cached != null) return cached;
+    final alerts = await emt.alerts.all(language: language);
+    await CacheManager.setEmtAlerts(language.name, alerts);
+    return alerts;
   }
 
-  /// The same warnings with their affected lines and full text filled in.
-  ///
-  /// One request each, which also means the detail view has nothing left to
-  /// fetch. A warning whose page cannot be read keeps its empty details rather
-  /// than failing the batch: the warning itself is still worth showing.
-  static Future<List<TransitWarning>> withDetails(
-      List<TransitWarning> warnings) async {
-    for (var start = 0; start < warnings.length; start += _detailConcurrency) {
-      final end = (start + _detailConcurrency).clamp(0, warnings.length);
-      await Future.wait([
-        for (var i = start; i < end; i++) _fillDetails(warnings[i]),
-      ]);
-    }
-    return warnings;
-  }
-
-  static Future<void> _fillDetails(TransitWarning warning) async {
+  /// EMT's lines by [EmtLine.id], to read [EmtAlert.lineIds]. Empty if they
+  /// can't be loaded.
+  static Future<Map<int, EmtLine>> emtLines() async {
     try {
-      await TransitWarningScraper.fetchDetails(warning);
+      return {for (final line in await LinesApi.emtLines()) line.id: line};
     } catch (e) {
-      // Only transport failures reach here - the scraper leaves the fields
-      // empty rather than throwing when the page layout changes. Either way the
-      // warning's title and link are still worth showing.
-      debugPrint('Could not load details for ${warning.id}: $e');
+      debugPrint('Could not load EMT lines for alerts: $e');
+      return {};
     }
   }
 
-  /// Whether [warning] names [lineCode].
+  /// Line codes by [RouteLine.id], to read [TransitWarning.affectedLineIds].
   ///
-  /// The package normalises the codes on the warning pages - which are printed
-  /// with an `L` prefix the rest of the API never uses - so they compare
-  /// directly against [Departure.lineCode] and [RouteLine.code].
-  static bool affectsLine(TransitWarning warning, String lineCode) =>
-      warning.affectedLines?.contains(lineCode) ?? false;
+  /// The rest of the app knows lines by code. Empty if the lines can't be
+  /// loaded: the warnings are still worth showing without them.
+  static Future<Map<int, String>> lineCodes() async {
+    try {
+      final lines = await LinesApi.tibLines();
+      return {for (final line in lines) line.id: line.code};
+    } catch (e) {
+      debugPrint('Could not load line codes for warnings: $e');
+      return {};
+    }
+  }
 }

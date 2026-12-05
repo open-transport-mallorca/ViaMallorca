@@ -24,7 +24,9 @@ class CacheManager {
   /// v5: 2.5.0 added `sector`/`startDate`/`entityId` to [RouteLine] and
   /// `description`/`lineId` to [Subline], none of which are in entries written
   /// by earlier versions.
-  static const int _schemaVersion = 5;
+  /// v6: mallorca_transit_services 3.0.0 changed the JSON of every model, and
+  /// warnings and news now come from TIB's JSON API instead of RSS.
+  static const int _schemaVersion = 6;
 
   static const String _schemaVersionKey = 'cache_schema_version';
 
@@ -34,6 +36,9 @@ class CacheManager {
   /// The line codes serving a station - a reference list, not the lines.
   static const String _stationLinesPrefix = 'station_lines_';
 
+  /// The lines serving an EMT stop, in full: EMT's lines are few and small.
+  static const String _emtStopLinesPrefix = 'emt_stop_lines_';
+
   /// Line composition at a stop changes far less often than the lines
   /// themselves, so the reference list outlives the details it points at.
   static const Duration _stationLinesTtl = Duration(days: 7);
@@ -42,6 +47,9 @@ class CacheManager {
 
   /// Service warnings, per feed language.
   static const String _warningsPrefix = 'warnings_';
+
+  /// EMT's alerts, per language, kept as long as TIB's warnings.
+  static const String _emtAlertsPrefix = 'emt_alerts_';
 
   /// Short, because a warning the user is shown after it has been lifted is
   /// worse than one that arrives a few minutes late.
@@ -85,7 +93,9 @@ class CacheManager {
     for (final key in prefs.getKeys().toList()) {
       if (!key.startsWith('expiry_$_linePrefix') &&
           !key.startsWith('expiry_$_stationLinesPrefix') &&
+          !key.startsWith('expiry_$_emtStopLinesPrefix') &&
           !key.startsWith('expiry_$_warningsPrefix') &&
+          !key.startsWith('expiry_$_emtAlertsPrefix') &&
           !key.startsWith('expiry_$_newsPrefix')) {
         continue;
       }
@@ -156,11 +166,60 @@ class CacheManager {
     const String resourceName = 'stations';
     List<String> data = [];
     for (var station in stations) {
-      data.add(jsonEncode(Station.toJson(station)));
+      data.add(jsonEncode(station.toJson()));
     }
     await _prefs?.setStringList(resourceName, data);
     DateTime expiry = DateTime.now().add(const Duration(days: 2));
     await setExpiry(resourceName, expiry);
+  }
+
+  /// All of EMT's stops, or an empty list when absent or stale.
+  static Future<List<EmtStop>> getEmtStops() async {
+    const String resourceName = 'emt_stops';
+    if ((await getExpiry(resourceName)).isBefore(DateTime.now())) {
+      return [];
+    }
+    final data = _prefs?.getStringList(resourceName);
+    if (data == null) return [];
+    try {
+      return data.map((stop) => EmtStop.fromJson(jsonDecode(stop))).toList();
+    } catch (_) {
+      await _prefs?.remove(resourceName);
+      await _prefs?.remove('expiry_$resourceName');
+      return [];
+    }
+  }
+
+  static Future<void> setEmtStops(List<EmtStop> stops) async {
+    const String resourceName = 'emt_stops';
+    await _prefs?.setStringList(
+        resourceName, stops.map((stop) => jsonEncode(stop.toJson())).toList());
+    await setExpiry(resourceName, DateTime.now().add(const Duration(days: 2)));
+  }
+
+  /// The lines serving the EMT stop with [stopId], or null when absent or
+  /// stale.
+  static Future<List<EmtLine>?> getEmtStopLines(int stopId) async {
+    final String resourceName = '$_emtStopLinesPrefix$stopId';
+    if ((await getExpiry(resourceName)).isBefore(DateTime.now())) {
+      return null;
+    }
+    final data = _prefs?.getStringList(resourceName);
+    if (data == null) return null;
+    try {
+      return data.map((line) => EmtLine.fromJson(jsonDecode(line))).toList();
+    } catch (_) {
+      await _prefs?.remove(resourceName);
+      await _prefs?.remove('expiry_$resourceName');
+      return null;
+    }
+  }
+
+  static Future<void> setEmtStopLines(int stopId, List<EmtLine> lines) async {
+    final String resourceName = '$_emtStopLinesPrefix$stopId';
+    await _prefs?.setStringList(
+        resourceName, lines.map((line) => jsonEncode(line.toJson())).toList());
+    await setExpiry(resourceName, DateTime.now().add(_stationLinesTtl));
   }
 
   /// The codes of the lines that pass through a station, or null when that
@@ -202,7 +261,7 @@ class CacheManager {
   /// Store a single line, shared across every station it serves.
   static Future<void> setLine(RouteLine line) async {
     final String resourceName = '$_linePrefix${line.code}';
-    await _prefs?.setString(resourceName, jsonEncode(RouteLine.toJson(line)));
+    await _prefs?.setString(resourceName, jsonEncode(line.toJson()));
     await setExpiry(resourceName, DateTime.now().add(_lineTtl));
   }
 
@@ -245,11 +304,35 @@ class CacheManager {
     const String resourceName = 'lines';
     List<String> data = [];
     for (var line in lines) {
-      data.add(jsonEncode(RouteLine.toJson(line)));
+      data.add(jsonEncode(line.toJson()));
     }
     await _prefs?.setStringList(resourceName, data);
     DateTime expiry = DateTime.now().add(const Duration(days: 2));
     await setExpiry(resourceName, expiry);
+  }
+
+  /// All of EMT's lines, or an empty list when absent or stale.
+  static Future<List<EmtLine>> getEmtLines() async {
+    const String resourceName = 'emt_lines';
+    if ((await getExpiry(resourceName)).isBefore(DateTime.now())) {
+      return [];
+    }
+    final data = _prefs?.getStringList(resourceName);
+    if (data == null) return [];
+    try {
+      return data.map((line) => EmtLine.fromJson(jsonDecode(line))).toList();
+    } catch (_) {
+      await _prefs?.remove(resourceName);
+      await _prefs?.remove('expiry_$resourceName');
+      return [];
+    }
+  }
+
+  static Future<void> setEmtLines(List<EmtLine> lines) async {
+    const String resourceName = 'emt_lines';
+    await _prefs?.setStringList(
+        resourceName, lines.map((line) => jsonEncode(line.toJson())).toList());
+    await setExpiry(resourceName, DateTime.now().add(_lineTtl));
   }
 
   /// The cached service warnings for [language], or null when absent or stale.
@@ -275,8 +358,33 @@ class CacheManager {
   static Future<void> setWarnings(
       String language, List<TransitWarning> warnings) async {
     final String resourceName = '$_warningsPrefix$language';
-    await _prefs?.setStringList(resourceName,
-        warnings.map((w) => jsonEncode(TransitWarning.toJson(w))).toList());
+    await _prefs?.setStringList(
+        resourceName, warnings.map((w) => jsonEncode(w.toJson())).toList());
+    await setExpiry(resourceName, DateTime.now().add(_warningsTtl));
+  }
+
+  /// The cached EMT alerts for [language], or null when absent or stale.
+  static Future<List<EmtAlert>?> getEmtAlerts(String language) async {
+    final String resourceName = '$_emtAlertsPrefix$language';
+    if ((await getExpiry(resourceName)).isBefore(DateTime.now())) {
+      return null;
+    }
+    final data = _prefs?.getStringList(resourceName);
+    if (data == null) return null;
+    try {
+      return data.map((alert) => EmtAlert.fromJson(jsonDecode(alert))).toList();
+    } catch (_) {
+      await _prefs?.remove(resourceName);
+      await _prefs?.remove('expiry_$resourceName');
+      return null;
+    }
+  }
+
+  static Future<void> setEmtAlerts(
+      String language, List<EmtAlert> alerts) async {
+    final String resourceName = '$_emtAlertsPrefix$language';
+    await _prefs?.setStringList(
+        resourceName, alerts.map((a) => jsonEncode(a.toJson())).toList());
     await setExpiry(resourceName, DateTime.now().add(_warningsTtl));
   }
 
@@ -302,8 +410,8 @@ class CacheManager {
   /// Stores the news for [language].
   static Future<void> setNews(String language, List<TransitNews> news) async {
     final String resourceName = '$_newsPrefix$language';
-    await _prefs?.setStringList(resourceName,
-        news.map((n) => jsonEncode(TransitNews.toJson(n))).toList());
+    await _prefs?.setStringList(
+        resourceName, news.map((n) => jsonEncode(n.toJson())).toList());
     await setExpiry(resourceName, DateTime.now().add(_newsTtl));
   }
 
@@ -320,13 +428,17 @@ class CacheManager {
 
     // Remove all stations and lines data
     await prefs.remove('stations');
+    await prefs.remove('emt_stops');
+    await prefs.remove('emt_lines');
 
     // Remove all line-specific data, including the pre-v3 per-station copies.
     for (final key in keys) {
       if (key.startsWith('lines_') ||
           key.startsWith(_linePrefix) ||
           key.startsWith(_stationLinesPrefix) ||
+          key.startsWith(_emtStopLinesPrefix) ||
           key.startsWith(_warningsPrefix) ||
+          key.startsWith(_emtAlertsPrefix) ||
           key.startsWith(_newsPrefix) ||
           key == 'lines' ||
           key.startsWith('expiry_')) {

@@ -183,5 +183,17 @@
   "clearCacheDialogTitle": "¿Borrar los datos guardados?",
   "clearCacheDialogSubtitle": "Las paradas, las líneas y las teselas del mapa se descargarán de nuevo cuando se necesiten. Tus favoritos y ajustes no se ven afectados.",
   "clear": "Borrar",
-  "cacheCleared": "Datos guardados borrados"
+  "cacheCleared": "Datos guardados borrados",
+  "atStop": "En la parada",
+  "busNumber": "Bus {number}",
+  "noTimetable": "No hay horario disponible para esta línea.",
+  "morningInterval": "Mañanas: cada {minutes} min",
+  "afternoonInterval": "Tardes: cada {minutes} min",
+  "bay": "Dársena {bays}",
+  "now": "Ahora",
+  "timetableOnly": "Según el horario, sin tiempos en directo.",
+  "noDeparturesThatDay": "No hay más salidas ese día.",
+  "youBoardHere": "Subes aquí",
+  "currentTimetable": "Actual",
+  "timetableFrom": "Desde el {date}"
 }

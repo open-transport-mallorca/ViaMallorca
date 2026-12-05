@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:provider/provider.dart';
+import 'package:via_mallorca/components/operator_avatar.dart';
+import 'package:via_mallorca/components/operator_chips.dart';
 import 'package:via_mallorca/components/search_bar.dart';
+import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
-import 'package:via_mallorca/screens/station_details/station_details_view.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
+import 'package:via_mallorca/screens/stop_details.dart';
 import 'stations_viewmodel.dart';
 
 class StationsScreen extends StatelessWidget {
@@ -46,7 +49,7 @@ class StationsScreen extends StatelessWidget {
                         : ListView.builder(
                             itemCount: stations.length,
                             itemBuilder: (context, index) =>
-                                StationTile(station: stations[index]))),
+                                StationTile(stop: stations[index]))),
               ],
             );
           },
@@ -56,22 +59,22 @@ class StationsScreen extends StatelessWidget {
   }
 
   Widget filterChips(BuildContext context, StationsViewModel viewModel,
-      List<String> favoriteRoutes) {
-    return Padding(
+      List<String> favoriteStations) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.all(8.0),
       child: Row(
         children: [
-          ChoiceChip.elevated(
-            label: Text(AppLocalizations.of(context)!.all),
-            selected: !viewModel.onlyFavourites,
-            onSelected: (_) => viewModel.toggleFavouritesFilter(false),
+          OperatorChips(
+            selected: viewModel.operator,
+            onSelected: viewModel.setOperator,
           ),
-          const SizedBox(width: 8),
-          ChoiceChip.elevated(
+          const SizedBox(width: 16),
+          FilterChip.elevated(
             label: Text(AppLocalizations.of(context)!.favourites),
             selected: viewModel.onlyFavourites,
-            onSelected: favoriteRoutes.isNotEmpty == true
-                ? (_) => viewModel.toggleFavouritesFilter(true)
+            onSelected: favoriteStations.isNotEmpty
+                ? viewModel.toggleFavouritesFilter
                 : null,
           ),
         ],
@@ -81,9 +84,9 @@ class StationsScreen extends StatelessWidget {
 }
 
 class StationTile extends StatelessWidget {
-  const StationTile({super.key, required this.station});
+  const StationTile({super.key, required this.stop});
 
-  final Station station;
+  final Stop stop;
 
   @override
   Widget build(BuildContext context) {
@@ -91,33 +94,24 @@ class StationTile extends StatelessWidget {
 
     return Consumer<FavoritesProvider>(
         builder: (context, favoritesProvider, child) {
+      final isFavorite = favoritesProvider.isFavoriteStation(stop.key);
       return Card(
         color: cardColor,
         child: ListTile(
-          title: Text(station.name, style: const TextStyle(fontSize: 18)),
-          subtitle: Text(station.ref ?? ""),
+          leading: OperatorAvatar(operator: stop.operator),
+          title: Text(stop.name, style: const TextStyle(fontSize: 18)),
+          subtitle: Text(switch (stop) {
+            TibStop(station: Station(:final ref?)) when ref.isNotEmpty =>
+              '${stop.code} · $ref',
+            _ => stop.code,
+          }),
           trailing: IconButton(
-            icon: Icon(
-              favoritesProvider.isFavoriteStation(station.code.toString())
-                  ? Icons.star
-                  : Icons.star_outline,
-            ),
-            onPressed: () {
-              if (favoritesProvider
-                  .isFavoriteStation(station.code.toString())) {
-                favoritesProvider
-                    .removeFavoriteStation(station.code.toString());
-              } else {
-                favoritesProvider.addFavoriteStation(station.code.toString());
-              }
-            },
+            icon: Icon(isFavorite ? Icons.star : Icons.star_outline),
+            onPressed: () => isFavorite
+                ? favoritesProvider.removeFavoriteStation(stop.key)
+                : favoritesProvider.addFavoriteStation(stop.key),
           ),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => StationDetailsScreen(station: station),
-            ),
-          ),
+          onTap: () => openStopDetails(context, stop),
         ),
       );
     });

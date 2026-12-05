@@ -299,5 +299,52 @@
   "clearCacheDialogTitle": "Clear cached data?",
   "clearCacheDialogSubtitle": "Stops, lines and map tiles will be downloaded again the next time they are needed. Your favourites and settings are not affected.",
   "clear": "Clear",
-  "cacheCleared": "Cached data cleared"
+  "cacheCleared": "Cached data cleared",
+  "atStop": "At the stop",
+  "busNumber": "Bus {number}",
+  "@busNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "noTimetable": "No timetable available for this line.",
+  "morningInterval": "Mornings: every {minutes} min",
+  "afternoonInterval": "Afternoons: every {minutes} min",
+  "@morningInterval": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@afternoonInterval": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "bay": "Bay {bays}",
+  "@bay": {
+    "placeholders": {
+      "bays": {
+        "type": "String"
+      }
+    }
+  },
+  "now": "Now",
+  "timetableOnly": "From the timetable, without live times.",
+  "noDeparturesThatDay": "No more departures that day.",
+  "youBoardHere": "You board here",
+  "currentTimetable": "Current",
+  "timetableFrom": "From {date}",
+  "@timetableFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

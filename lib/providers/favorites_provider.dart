@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:quick_actions/quick_actions.dart';
 import 'package:via_mallorca/apis/local_storage.dart';
 import 'package:via_mallorca/cache/cache_manager.dart';
+import 'package:via_mallorca/models/stop.dart';
 
 class FavoritesProvider extends ChangeNotifier {
   final List<String> _favoriteStations = [];
@@ -18,21 +19,23 @@ class FavoritesProvider extends ChangeNotifier {
   }
 
   Future<void> setQuickTiles() async {
-    final cachedStations = await CacheManager.getAllStations();
-    final recentStations = _favoriteStations.reversed.take(4).toList();
+    final names = {
+      for (final station in await CacheManager.getAllStations())
+        TibStop(station).key: station.name,
+      for (final stop in await CacheManager.getEmtStops())
+        EmtPalmaStop(stop).key: stop.name,
+    };
+    final shortcuts = [
+      for (final key in _favoriteStations.reversed.take(4))
+        if (names[key] case final name?)
+          ShortcutItem(
+            type: 'station_$key',
+            localizedTitle: name,
+            icon: 'ic_station',
+          ),
+    ];
 
-    if (cachedStations.isEmpty || recentStations.isEmpty) return;
-
-    final shortcuts = recentStations.map((stationId) {
-      final station =
-          cachedStations.firstWhere((s) => s.code.toString() == stationId);
-      return ShortcutItem(
-        type: 'station_$stationId',
-        localizedTitle: station.name,
-        icon: 'ic_station',
-      );
-    }).toList();
-
+    if (shortcuts.isEmpty) return;
     _quickActions.setShortcutItems(shortcuts);
   }
 

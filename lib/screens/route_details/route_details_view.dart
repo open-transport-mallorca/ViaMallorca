@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -53,7 +54,10 @@ class RouteDetailsScreen extends StatelessWidget {
                   else if (viewModel.previewPoints.isNotEmpty)
                     RouteMapPreview(
                       points: viewModel.previewPoints,
-                      stations: viewModel.previewStations,
+                      stops: [
+                        for (final station in viewModel.previewStations)
+                          LatLng(station.lat, station.long)
+                      ],
                       color: Color(line.color),
                       onTap: () => _openOnMap(context, line),
                     ),

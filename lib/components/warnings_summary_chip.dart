@@ -14,7 +14,8 @@ import 'package:via_mallorca/screens/warnings/warnings_view.dart';
 class WarningsSummaryChip extends StatelessWidget {
   const WarningsSummaryChip({super.key, required this.lineCodes});
 
-  /// The line codes appearing in the list below, in the order they appear.
+  /// The keys of the lines in the list below, in the order they appear: the
+  /// code for TIB and `emt:<code>` for EMT.
   final List<String> lineCodes;
 
   @override
@@ -51,8 +52,9 @@ class WarningsSummaryChip extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        AppLocalizations.of(context)!
-                            .warningsForLine(warned.join(', ')),
+                        AppLocalizations.of(context)!.warningsForLine(warned
+                            .map((key) => key.replaceFirst('emt:', ''))
+                            .join(', ')),
                         style: TextStyle(
                             fontSize: 13, color: scheme.onErrorContainer),
                       ),
