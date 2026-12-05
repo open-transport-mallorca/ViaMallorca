@@ -189,5 +189,8 @@
   "noTimetable": "Для цього маршруту немає розкладу.",
   "morningInterval": "Зранку: кожні {minutes} хв",
   "afternoonInterval": "Удень: кожні {minutes} хв",
-  "bay": "Платформа {bays}"
+  "bay": "Платформа {bays}",
+  "now": "Зараз",
+  "timetableOnly": "За розкладом, без даних у реальному часі.",
+  "noDeparturesThatDay": "Цього дня більше немає відправлень."
 }

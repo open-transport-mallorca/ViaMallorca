@@ -189,5 +189,8 @@
   "noTimetable": "No hi ha horari disponible per a aquesta línia.",
   "morningInterval": "Matins: cada {minutes} min",
   "afternoonInterval": "Capvespres: cada {minutes} min",
-  "bay": "Dàrsena {bays}"
+  "bay": "Dàrsena {bays}",
+  "now": "Ara",
+  "timetableOnly": "Segons l'horari, sense temps en directe.",
+  "noDeparturesThatDay": "No hi ha més sortides aquest dia."
 }

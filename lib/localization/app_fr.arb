@@ -189,5 +189,8 @@
   "noTimetable": "Aucun horaire disponible pour cette ligne.",
   "morningInterval": "Matin : toutes les {minutes} min",
   "afternoonInterval": "Après-midi : toutes les {minutes} min",
-  "bay": "Quai {bays}"
+  "bay": "Quai {bays}",
+  "now": "Maintenant",
+  "timetableOnly": "D'après l'horaire, sans temps réel.",
+  "noDeparturesThatDay": "Plus de départs ce jour-là."
 }

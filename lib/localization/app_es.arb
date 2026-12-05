@@ -189,5 +189,8 @@
   "noTimetable": "No hay horario disponible para esta línea.",
   "morningInterval": "Mañanas: cada {minutes} min",
   "afternoonInterval": "Tardes: cada {minutes} min",
-  "bay": "Dársena {bays}"
+  "bay": "Dársena {bays}",
+  "now": "Ahora",
+  "timetableOnly": "Según el horario, sin tiempos en directo.",
+  "noDeparturesThatDay": "No hay más salidas ese día."
 }

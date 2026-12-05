@@ -10,10 +10,11 @@ class BaysApi {
 
   /// Bays by [Departure.tripId]. Empty if [station] has none or they can't be
   /// loaded, as the departures are still worth showing without them.
-  static Future<Map<int, List<String>>> forStation(Station station) async {
+  static Future<Map<int, List<String>>> forStation(Station station,
+      {DateTime? at}) async {
     if (!_stations.contains(station.code)) return const {};
     try {
-      final departures = await tib.departures.withBays(station.code);
+      final departures = await tib.departures.withBays(station.code, at: at);
       return {
         for (final departure in departures)
           if (departure.bays.isNotEmpty) departure.tripId: departure.bays

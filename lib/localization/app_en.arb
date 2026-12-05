@@ -333,5 +333,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "now": "Now",
+  "timetableOnly": "From the timetable, without live times.",
+  "noDeparturesThatDay": "No more departures that day."
 }
