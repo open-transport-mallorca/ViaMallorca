@@ -32,6 +32,15 @@ class StopsApi {
     return stations;
   }
 
+  /// The lines serving the EMT stop with [id], in EMT's display order.
+  static Future<List<EmtLine>> emtStopLines(int id) async {
+    final cached = await CacheManager.getEmtStopLines(id);
+    if (cached != null) return cached;
+    final lines = await emt.stops.lines(id);
+    await CacheManager.setEmtStopLines(id, lines);
+    return lines;
+  }
+
   static Future<List<EmtStop>> emtStops() async {
     var stops = await CacheManager.getEmtStops();
     if (stops.isEmpty) {

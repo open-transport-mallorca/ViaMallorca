@@ -13,6 +13,7 @@ import 'package:via_mallorca/components/station_line_labels/station_line_labels_
 import 'package:via_mallorca/components/warnings_summary_chip.dart';
 import 'package:via_mallorca/components/station_line_labels/station_line_labels_viewmodel.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
+import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
 import 'package:via_mallorca/providers/map_provider.dart';
 import 'package:via_mallorca/providers/navigation_provider.dart';
@@ -97,7 +98,7 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
                   children: [
                     _Header(station: station),
                     StationMapPreview(
-                      station: station,
+                      stop: TibStop(station),
                       onTap: () => _viewOnMap(context, station),
                     ),
                     Padding(

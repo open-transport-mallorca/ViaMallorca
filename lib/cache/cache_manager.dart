@@ -36,6 +36,9 @@ class CacheManager {
   /// The line codes serving a station - a reference list, not the lines.
   static const String _stationLinesPrefix = 'station_lines_';
 
+  /// The lines serving an EMT stop, in full: EMT's lines are few and small.
+  static const String _emtStopLinesPrefix = 'emt_stop_lines_';
+
   /// Line composition at a stop changes far less often than the lines
   /// themselves, so the reference list outlives the details it points at.
   static const Duration _stationLinesTtl = Duration(days: 7);
@@ -87,6 +90,7 @@ class CacheManager {
     for (final key in prefs.getKeys().toList()) {
       if (!key.startsWith('expiry_$_linePrefix') &&
           !key.startsWith('expiry_$_stationLinesPrefix') &&
+          !key.startsWith('expiry_$_emtStopLinesPrefix') &&
           !key.startsWith('expiry_$_warningsPrefix') &&
           !key.startsWith('expiry_$_newsPrefix')) {
         continue;
@@ -187,6 +191,31 @@ class CacheManager {
     await _prefs?.setStringList(
         resourceName, stops.map((stop) => jsonEncode(stop.toJson())).toList());
     await setExpiry(resourceName, DateTime.now().add(const Duration(days: 2)));
+  }
+
+  /// The lines serving the EMT stop with [stopId], or null when absent or
+  /// stale.
+  static Future<List<EmtLine>?> getEmtStopLines(int stopId) async {
+    final String resourceName = '$_emtStopLinesPrefix$stopId';
+    if ((await getExpiry(resourceName)).isBefore(DateTime.now())) {
+      return null;
+    }
+    final data = _prefs?.getStringList(resourceName);
+    if (data == null) return null;
+    try {
+      return data.map((line) => EmtLine.fromJson(jsonDecode(line))).toList();
+    } catch (_) {
+      await _prefs?.remove(resourceName);
+      await _prefs?.remove('expiry_$resourceName');
+      return null;
+    }
+  }
+
+  static Future<void> setEmtStopLines(int stopId, List<EmtLine> lines) async {
+    final String resourceName = '$_emtStopLinesPrefix$stopId';
+    await _prefs?.setStringList(
+        resourceName, lines.map((line) => jsonEncode(line.toJson())).toList());
+    await setExpiry(resourceName, DateTime.now().add(_stationLinesTtl));
   }
 
   /// The codes of the lines that pass through a station, or null when that
@@ -353,6 +382,7 @@ class CacheManager {
       if (key.startsWith('lines_') ||
           key.startsWith(_linePrefix) ||
           key.startsWith(_stationLinesPrefix) ||
+          key.startsWith(_emtStopLinesPrefix) ||
           key.startsWith(_warningsPrefix) ||
           key.startsWith(_newsPrefix) ||
           key == 'lines' ||

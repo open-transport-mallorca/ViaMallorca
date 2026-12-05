@@ -1,10 +1,9 @@
 import 'dart:math';
 import 'package:geolocator/geolocator.dart';
-import 'package:mallorca_transit_services/mallorca_transit_services.dart';
+import 'package:via_mallorca/models/stop.dart';
 
 class StationSort {
-  static List<Station> sortByDistance(
-      List<Station> stations, Position locationData) {
+  static List<Stop> sortByDistance(List<Stop> stations, Position locationData) {
     // Calculate distance for each station using a custom comparator
     stations.sort((a, b) {
       // Calculate distances using the Haversine formula for accuracy

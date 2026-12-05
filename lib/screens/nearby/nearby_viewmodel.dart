@@ -1,26 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:via_mallorca/apis/location.dart';
 import 'package:via_mallorca/apis/stops_api.dart';
+import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/utils/station_sort.dart';
 
 class NearbyStopsViewModel extends ChangeNotifier {
   LocationPermission _locationPermission = LocationPermission.denied;
-  List<Station> _cachedStations = [];
-  List<Station> _stationsByDistance = [];
+  List<Stop> _stationsByDistance = [];
+
+  /// `null` for every operator.
+  TransitOperator? operator;
   Position? _currentLocation;
   bool _isLoading = false;
   String? _errorMessage;
 
   LocationPermission get locationPermission => _locationPermission;
 
-  /// Every known stop, nearest first.
+  /// Every known stop of [operator], nearest first.
   ///
   /// Not truncated here: how many of these to show is a user preference, and
   /// slicing at the point of display means changing it re-renders the list
   /// without refetching and re-sorting everything.
-  List<Station> get stationsByDistance => _stationsByDistance;
+  Iterable<Stop> get stationsByDistance => operator == null
+      ? _stationsByDistance
+      : _stationsByDistance.where((stop) => stop.operator == operator);
   Position? get currentLocation => _currentLocation;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -45,16 +49,20 @@ class NearbyStopsViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      _cachedStations = await StopsApi.tibStations();
+      final stops = await StopsApi.all();
 
       _currentLocation = await LocationApi.getCurrentLocation();
       _stationsByDistance =
-          StationSort.sortByDistance(_cachedStations, _currentLocation!)
-              .toList();
+          StationSort.sortByDistance(stops, _currentLocation!).toList();
     } catch (e) {
       _errorMessage = e.toString();
     }
     _isLoading = false;
+    notifyListeners();
+  }
+
+  void setOperator(TransitOperator? value) {
+    operator = value;
     notifyListeners();
   }
 

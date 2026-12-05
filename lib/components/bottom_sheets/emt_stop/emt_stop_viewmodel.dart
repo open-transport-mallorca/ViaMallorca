@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
+import 'package:via_mallorca/apis/stops_api.dart';
 import 'package:via_mallorca/apis/transit.dart';
 
 class EmtStopViewModel extends ChangeNotifier {
@@ -34,7 +35,7 @@ class EmtStopViewModel extends ChangeNotifier {
 
   Future<void> _fetchLines() async {
     try {
-      lines = await emt.stops.lines(stop.id);
+      lines = await StopsApi.emtStopLines(stop.id);
     } catch (_) {
       lines = const [];
     } finally {
