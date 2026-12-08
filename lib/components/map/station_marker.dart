@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A Material map pin for a stop: the `location_on` teardrop tinted to [color],
 /// with the transport [icon] set in a badge on its head.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/screens/emt_stop_details/emt_stop_details_view.dart';
 import 'package:via_mallorca/screens/station_details/station_details_view.dart';
