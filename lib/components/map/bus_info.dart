@@ -57,7 +57,7 @@ class _StatusPanel extends StatelessWidget {
         ? ''
         : destinations[(way == Way.back && destinations.length > 1) ? 1 : 0];
 
-    final passengers = stationInfo?.passangers;
+    final passengers = stationInfo?.passengers;
     final occupancyOk =
         passengers != null && passengers.inBus < passengers.totalCapacity;
     // TIB has sent 0 / 0 since October 2026, which says nothing about the bus

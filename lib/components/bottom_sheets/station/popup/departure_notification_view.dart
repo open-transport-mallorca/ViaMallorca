@@ -26,7 +26,7 @@ class DepartureNotification extends StatelessWidget {
   Future<void> handleSchedule(
       BuildContext context, DepartureNotificationViewModel viewModel) async {
     final random = Random();
-    final scheduledDateTime = departure.estimatedArrival
+    final scheduledDateTime = departure.scheduledArrival
         .subtract(Duration(minutes: viewModel.timeBeforeDeparture));
     // Convert DateTime to TZDateTime
     final scheduledDateTime0s = DateTime(
