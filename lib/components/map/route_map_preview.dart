@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:via_mallorca/components/map/map_preview.dart';
 import 'package:via_mallorca/utils/adapt_color.dart';
 
@@ -10,13 +9,13 @@ class RouteMapPreview extends StatelessWidget {
   const RouteMapPreview({
     super.key,
     required this.points,
-    required this.stations,
+    required this.stops,
     required this.color,
     required this.onTap,
   });
 
   final List<LatLng> points;
-  final List<Station> stations;
+  final List<LatLng> stops;
   final Color color;
   final VoidCallback onTap;
 
@@ -43,11 +42,11 @@ class RouteMapPreview extends StatelessWidget {
         ),
         MarkerLayer(
           markers: [
-            for (final station in stations)
+            for (final stop in stops)
               Marker(
                 width: _stopSize,
                 height: _stopSize,
-                point: LatLng(station.lat, station.long),
+                point: stop,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,

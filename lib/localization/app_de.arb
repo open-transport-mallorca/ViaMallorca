@@ -245,5 +245,17 @@
   },
   "yourStop": "Deine Haltestelle",
   "minutesUnit": "Min.",
-  "hoursUnit": "h"
+  "hoursUnit": "h",
+  "atStop": "An der Haltestelle",
+  "busNumber": "Bus {number}",
+  "noTimetable": "Für diese Linie ist kein Fahrplan verfügbar.",
+  "morningInterval": "Vormittags: alle {minutes} Min.",
+  "afternoonInterval": "Nachmittags: alle {minutes} Min.",
+  "bay": "Bussteig {bays}",
+  "now": "Jetzt",
+  "timetableOnly": "Laut Fahrplan, ohne Echtzeit.",
+  "noDeparturesThatDay": "An diesem Tag keine weiteren Abfahrten.",
+  "youBoardHere": "Hier steigst du ein",
+  "currentTimetable": "Aktuell",
+  "timetableFrom": "Ab {date}"
 }

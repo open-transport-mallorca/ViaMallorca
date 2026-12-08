@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:via_mallorca/components/bottom_sheets/emt_stop/emt_departure_card.dart';
+import 'package:via_mallorca/components/operator_chips.dart';
 import 'package:via_mallorca/components/search_bar.dart';
+import 'package:via_mallorca/models/emt_line_key.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
+import 'package:via_mallorca/screens/emt_line_details/emt_line_details_view.dart';
+import 'package:via_mallorca/screens/emt_timetable/emt_timetable_view.dart';
 import 'package:via_mallorca/screens/route_details/route_details_view.dart';
 import 'package:via_mallorca/screens/timetable_viewer/timetable_view.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
@@ -49,10 +54,12 @@ class RoutesScreen extends StatelessWidget {
                       : ListView.builder(
                           itemCount: routes.length,
                           itemBuilder: (context, index) {
-                            final item = routes[index];
-                            return item is SectorHeader
-                                ? _SectorHeaderTile(header: item)
-                                : RouteTile(route: item as RouteLine);
+                            return switch (routes[index]) {
+                              SectorHeader header =>
+                                _SectorHeaderTile(header: header),
+                              EmtLine line => EmtRouteTile(line: line),
+                              final item => RouteTile(route: item as RouteLine),
+                            };
                           }),
                 ),
               ],
@@ -65,21 +72,21 @@ class RoutesScreen extends StatelessWidget {
 
   Widget filterChips(BuildContext context, RoutesViewModel viewModel,
       List<String> favoriteRoutes) {
-    return Padding(
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.all(8.0),
       child: Row(
         children: [
-          ChoiceChip.elevated(
-            label: Text(AppLocalizations.of(context)!.all),
-            selected: !viewModel.onlyFavourites,
-            onSelected: (_) => viewModel.toggleFavouritesFilter(false),
+          OperatorChips(
+            selected: viewModel.operator,
+            onSelected: viewModel.setOperator,
           ),
-          const SizedBox(width: 8),
-          ChoiceChip.elevated(
+          const SizedBox(width: 16),
+          FilterChip.elevated(
             label: Text(AppLocalizations.of(context)!.favourites),
             selected: viewModel.onlyFavourites,
-            onSelected: favoriteRoutes.isNotEmpty == true
-                ? (_) => viewModel.toggleFavouritesFilter(true)
+            onSelected: favoriteRoutes.isNotEmpty
+                ? viewModel.toggleFavouritesFilter
                 : null,
           ),
         ],
@@ -101,13 +108,15 @@ class _SectorHeaderTile extends StatelessWidget {
 
     // The operator's numbered sectors have no names of their own, so they are
     // labelled by number; the rail modes and unfiled lines get words.
-    final label = sector == null
-        ? l10n.otherLines
-        : sector == 'Metro'
-            ? l10n.metro
-            : sector == 'Tren'
-                ? l10n.train
-                : l10n.sectorNumbered(sector);
+    final label = header.isEmt
+        ? 'EMT Palma'
+        : sector == null
+            ? l10n.otherLines
+            : sector == 'Metro'
+                ? l10n.metro
+                : sector == 'Tren'
+                    ? l10n.train
+                    : l10n.sectorNumbered(sector);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -117,7 +126,9 @@ class _SectorHeaderTile extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
-          color: Theme.of(context).colorScheme.primary,
+          color: header.isEmt
+              ? Theme.of(context).colorScheme.tertiary
+              : Theme.of(context).colorScheme.primary,
         ),
       ),
     );
@@ -226,6 +237,59 @@ class RouteTile extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (_) => RouteDetailsScreen(route: route),
+              ),
+            );
+          },
+        ),
+      );
+    });
+  }
+}
+
+class EmtRouteTile extends StatelessWidget {
+  const EmtRouteTile({super.key, required this.line});
+
+  final EmtLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<FavoritesProvider>(
+        builder: (context, favoritesProvider, child) {
+      final isFavorite = favoritesProvider.isFavoriteRoute(line.key);
+      return Card(
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        child: ListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          leading: EmtLineBadge(code: line.code, color: Color(line.color)),
+          title: Text(line.name),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EmtTimetableScreen(line: line),
+                  ),
+                ),
+                icon: const Icon(Icons.access_time_filled_rounded),
+              ),
+              IconButton(
+                icon: Icon(isFavorite ? Icons.star : Icons.star_outline),
+                onPressed: () => isFavorite
+                    ? favoritesProvider.removeFavoriteRoute(line.key)
+                    : favoritesProvider.addFavoriteRoute(line.key),
+              ),
+            ],
+          ),
+          onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => EmtLineDetailsScreen(line: line),
               ),
             );
           },

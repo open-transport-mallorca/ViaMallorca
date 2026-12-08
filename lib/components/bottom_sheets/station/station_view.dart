@@ -261,6 +261,7 @@ class _StationSheetState extends State<StationSheet> {
                           isHighlighted:
                               widget.highlightedDepartureId == departure.tripId,
                           restriction: restrictions[departure.lineCode],
+                          bays: viewModel.bays[departure.tripId] ?? const [],
                           isTracked: departure.realTrip != null &&
                               trackingProvider.trackingTripId ==
                                   departure.realTrip?.id,

@@ -11,7 +11,7 @@ class BusStats extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final passengers = tracking.routeStationInfo?.passangers;
+    final passengers = tracking.routeStationInfo?.passengers;
     final speed = tracking.currentSpeed;
     final full =
         passengers != null && passengers.inBus >= passengers.totalCapacity;

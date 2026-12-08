@@ -1,10 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:via_mallorca/apis/transit.dart';
 import 'package:via_mallorca/components/app_bar.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
+import 'package:via_mallorca/models/alert.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
 import 'package:via_mallorca/providers/warnings_provider.dart';
 import 'package:via_mallorca/screens/warnings/warning_pdf_view.dart';
@@ -24,8 +27,8 @@ class _WarningsScreenState extends State<WarningsScreen> {
 
   bool get _expandedByDefault => widget.lineFilter != null;
 
-  bool _isExpanded(TransitWarning warning) =>
-      _expanded[warning.id] ?? _expandedByDefault;
+  bool _isExpanded(Alert warning) =>
+      _expanded[warning.key] ?? _expandedByDefault;
 
   @override
   void initState() {
@@ -48,7 +51,9 @@ class _WarningsScreenState extends State<WarningsScreen> {
           appBar: ViaAppBar(
             title: filter == null
                 ? localizations.warnings
-                : localizations.warningsForLine(filter.join(', ')),
+                : localizations.warningsForLine(filter
+                    .map((key) => key.replaceFirst('emt:', ''))
+                    .join(', ')),
             actions: [
               if (provider.unreadCount > 0)
                 IconButton(
@@ -70,8 +75,8 @@ class _WarningsScreenState extends State<WarningsScreen> {
     );
   }
 
-  Widget _body(BuildContext context, WarningsProvider provider,
-      List<TransitWarning> warnings) {
+  Widget _body(
+      BuildContext context, WarningsProvider provider, List<Alert> warnings) {
     final localizations = AppLocalizations.of(context)!;
 
     if (provider.isLoading && warnings.isEmpty) {
@@ -110,12 +115,21 @@ class _WarningsScreenState extends State<WarningsScreen> {
         final warning = warnings[index];
         return _WarningCard(
           warning: warning,
+          lines: switch (warning) {
+            TibAlert() => [
+                for (final code in provider.affectedLines(warning)) (code, null)
+              ],
+            EmtPalmaAlert() => [
+                for (final line in provider.affectedEmtLines(warning))
+                  (line.code, Color(line.color))
+              ],
+          },
           isHighlighted: provider.isHighlighted(warning, favourites),
           isExpanded: _isExpanded(warning),
           onToggle: () {
             final expanding = !_isExpanded(warning);
             if (expanding) provider.markSeen(warning);
-            setState(() => _expanded[warning.id] = expanding);
+            setState(() => _expanded[warning.key] = expanding);
           },
         );
       },
@@ -123,20 +137,26 @@ class _WarningsScreenState extends State<WarningsScreen> {
   }
 }
 
-String _warningTitle(TransitWarning warning) {
-  final title = warning.title?.trim();
-  return (title == null || title.isEmpty) ? warning.link : title;
+String _warningTitle(Alert warning) {
+  final title = warning.title.trim();
+  return title.isEmpty && warning is TibAlert
+      ? warning.warning.link.toString()
+      : title;
 }
 
 class _WarningCard extends StatelessWidget {
   const _WarningCard({
     required this.warning,
+    required this.lines,
     required this.isHighlighted,
     required this.isExpanded,
     required this.onToggle,
   });
 
-  final TransitWarning warning;
+  final Alert warning;
+
+  /// Codes, with the line's colour where the operator has one.
+  final List<(String, Color?)> lines;
 
   final bool isHighlighted;
 
@@ -147,7 +167,6 @@ class _WarningCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final published = warning.published;
-    final affected = warning.affectedLines ?? const <String>[];
     return Card(
       color: theme.colorScheme.surfaceContainerHigh,
       child: InkWell(
@@ -182,24 +201,28 @@ class _WarningCard extends StatelessWidget {
                                 : FontWeight.normal,
                           ),
                         ),
-                        if (published != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            // The package returns UTC; these are local events.
-                            DateFormat.yMMMd(
-                                    Localizations.localeOf(context).toString())
-                                .format(published.toLocal()),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant),
-                          ),
-                        ],
-                        if (affected.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          [
+                            warning.operator.name.toUpperCase(),
+                            if (published != null)
+                              // The package returns UTC; these are local
+                              // events.
+                              DateFormat.yMMMd(Localizations.localeOf(context)
+                                      .toString())
+                                  .format(published.toLocal()),
+                          ].join(' · '),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                        if (lines.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
                             children: [
-                              for (final line in affected) _LineChip(line)
+                              for (final (code, color) in lines)
+                                _LineChip(code, color: color)
                             ],
                           ),
                         ],
@@ -229,52 +252,31 @@ class _WarningCard extends StatelessWidget {
   }
 }
 
-class _WarningBody extends StatefulWidget {
+class _WarningBody extends StatelessWidget {
   const _WarningBody({required this.warning});
 
-  final TransitWarning warning;
-
-  @override
-  State<_WarningBody> createState() => _WarningBodyState();
-}
-
-class _WarningBodyState extends State<_WarningBody> {
-  late final Future<String?> _description = widget.warning.description != null
-      ? Future.value(widget.warning.description)
-      : TransitWarningScraper.description(widget.warning.link);
+  final Alert warning;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final paragraphs = warning.paragraphs;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
         Divider(height: 1, color: theme.colorScheme.outlineVariant),
         const SizedBox(height: 12),
-        FutureBuilder<String?>(
-          future: _description,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: LinearProgressIndicator(),
-              );
-            }
-            final text = snapshot.data;
-            if (snapshot.hasError || text == null || text.isEmpty) {
-              // The text is scraped, so it is the first thing to break when the
-              // operator changes their pages. The link still works.
-              return Text(
-                localizations.warningDetailUnavailable,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              );
-            }
-            return Text(text, style: theme.textTheme.bodyMedium);
-          },
-        ),
+        if (paragraphs.isEmpty)
+          // Some warnings are only a title and the attached notice.
+          Text(
+            localizations.warningDetailUnavailable,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          )
+        else
+          Text(paragraphs.join('\n\n'), style: theme.textTheme.bodyMedium),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -282,26 +284,30 @@ class _WarningBodyState extends State<_WarningBody> {
           children: [
             // Most warnings attach a notice PDF - often a stop map - which is
             // the part the description text cannot convey.
-            if (widget.warning.documentUrl != null)
-              FilledButton.tonalIcon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => WarningPdfScreen(
-                      title: _warningTitle(widget.warning),
-                      url: widget.warning.documentUrl!,
+            ...switch (warning) {
+              TibAlert(:final warning) => [
+                  if (warning.documentUrl case final url?)
+                    _NoticeButton(
+                      title: _warningTitle(this.warning),
+                      url: url.toString(),
                     ),
+                  TextButton.icon(
+                    onPressed: () => launchUrl(warning.link,
+                        mode: LaunchMode.externalApplication),
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: Text(localizations.openInBrowser),
                   ),
-                ),
-                icon: const Icon(Icons.picture_as_pdf, size: 18),
-                label: Text(localizations.viewNotice),
-              ),
-            TextButton.icon(
-              onPressed: () => launchUrl(Uri.parse(widget.warning.link),
-                  mode: LaunchMode.externalApplication),
-              icon: const Icon(Icons.open_in_new, size: 18),
-              label: Text(localizations.openInBrowser),
-            ),
+                ],
+              // EMT's attachments need its token, so they're downloaded rather
+              // than opened by URL, and its alerts have no page to open.
+              EmtPalmaAlert(:final alert) => [
+                  for (final id in alert.attachmentIds)
+                    _NoticeButton(
+                      title: _warningTitle(warning),
+                      bytes: () => emt.alerts.attachment(alert, id),
+                    ),
+                ],
+            },
           ],
         ),
       ],
@@ -309,23 +315,53 @@ class _WarningBodyState extends State<_WarningBody> {
   }
 }
 
+class _NoticeButton extends StatelessWidget {
+  const _NoticeButton({required this.title, this.url, this.bytes});
+
+  final String title;
+  final String? url;
+  final Future<Uint8List?> Function()? bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.tonalIcon(
+      onPressed: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              WarningPdfScreen(title: title, url: url, bytes: bytes),
+        ),
+      ),
+      icon: const Icon(Icons.picture_as_pdf, size: 18),
+      label: Text(AppLocalizations.of(context)!.viewNotice),
+    );
+  }
+}
+
 class _LineChip extends StatelessWidget {
-  const _LineChip(this.line);
+  const _LineChip(this.line, {this.color});
 
   final String line;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final background = color ?? scheme.secondaryContainer;
+    final foreground = color == null
+        ? scheme.onSecondaryContainer
+        : ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+            ? Colors.white
+            : Colors.black;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
+        color: background,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         line,
-        style: TextStyle(fontSize: 12, color: scheme.onSecondaryContainer),
+        style: TextStyle(fontSize: 12, color: foreground),
       ),
     );
   }

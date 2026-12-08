@@ -245,5 +245,17 @@
   },
   "yourStop": "Tu parada",
   "minutesUnit": "min",
-  "hoursUnit": "h"
+  "hoursUnit": "h",
+  "atStop": "En la parada",
+  "busNumber": "Bus {number}",
+  "noTimetable": "No hay horario disponible para esta línea.",
+  "morningInterval": "Mañanas: cada {minutes} min",
+  "afternoonInterval": "Tardes: cada {minutes} min",
+  "bay": "Dársena {bays}",
+  "now": "Ahora",
+  "timetableOnly": "Según el horario, sin tiempos en directo.",
+  "noDeparturesThatDay": "No hay más salidas ese día.",
+  "youBoardHere": "Subes aquí",
+  "currentTimetable": "Actual",
+  "timetableFrom": "Desde el {date}"
 }

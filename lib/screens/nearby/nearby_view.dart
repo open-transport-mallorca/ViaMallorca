@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:provider/provider.dart';
+import 'package:via_mallorca/components/emt_stop_lines.dart';
+import 'package:via_mallorca/components/operator_avatar.dart';
 import 'package:via_mallorca/components/popups/location_denied_popup.dart';
 import 'package:via_mallorca/components/skeletons/nearby_card_skeleton.dart';
 import 'package:via_mallorca/components/station_line_labels/station_line_labels_view.dart';
+import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
 import 'package:via_mallorca/providers/settings_provider.dart';
 import 'package:via_mallorca/screens/nearby/nearby_viewmodel.dart';
-import 'package:via_mallorca/screens/station_details/station_details_view.dart';
+import 'package:via_mallorca/screens/stop_details.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
 import 'package:via_mallorca/utils/distance_formatter.dart';
 import 'package:via_mallorca/utils/station_sort.dart';
@@ -80,7 +82,7 @@ class NearbyStops extends StatelessWidget {
   }
 
   Widget nearbyCard(
-      NearbyStopsViewModel viewModel, Station station, BuildContext context) {
+      NearbyStopsViewModel viewModel, Stop station, BuildContext context) {
     String formattedDistance = '';
     if (viewModel.currentLocation != null) {
       int distanceInMeters = calculateDistance(
@@ -103,24 +105,31 @@ class NearbyStops extends StatelessWidget {
         color: cardColor,
         child: ListTile(
           shape: RoundedRectangleBorder(
-            side: favoritesProvider.isFavoriteStation(station.code.toString())
+            side: favoritesProvider.isFavoriteStation(station.key)
                 ? BorderSide(color: favoriteBorder, width: 3.0)
                 : BorderSide.none,
             borderRadius: BorderRadius.circular(10),
           ),
+          leading: OperatorAvatar(operator: station.operator),
           title: Text(
             station.name,
           ),
           subtitle: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (station.ref != null) ...[
-                Text(station.ref!),
-                const SizedBox(height: 5),
-              ],
-              StationLineLabels(station: station),
-            ],
+            children: switch (station) {
+              TibStop(:final station) => [
+                  if (station.ref != null) ...[
+                    Text(station.ref!),
+                    const SizedBox(height: 5),
+                  ],
+                  StationLineLabels(station: station),
+                ],
+              EmtPalmaStop(:final stop) => [
+                  const SizedBox(height: 5),
+                  EmtStopLines(stopId: stop.id),
+                ],
+            },
           ),
           isThreeLine: false,
           trailing: Row(
@@ -159,12 +168,7 @@ class NearbyStops extends StatelessWidget {
               const Icon(Icons.arrow_forward_ios_rounded),
             ],
           ),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => StationDetailsScreen(station: station),
-            ),
-          ),
+          onTap: () => openStopDetails(context, station),
         ),
       );
     });

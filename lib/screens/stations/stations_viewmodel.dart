@@ -1,29 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:via_mallorca/cache/cache_manager.dart';
+import 'package:via_mallorca/apis/stops_api.dart';
 import 'package:via_mallorca/extensions/remove_punctuation.dart';
-import 'package:mallorca_transit_services/mallorca_transit_services.dart';
+import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/favorites_provider.dart';
 
 class StationsViewModel extends ChangeNotifier {
   final FavoritesProvider favoritesProvider;
 
   final TextEditingController searchController = TextEditingController();
-  List<Station> cachedStations = [];
-  List<Station> searchResults = [];
+  List<Stop> stops = [];
   bool onlyFavourites = false;
+
+  /// `null` for every operator.
+  TransitOperator? operator;
+
   bool _isLoading = true;
   bool get isLoading => _isLoading;
 
   StationsViewModel(this.favoritesProvider) {
-    searchController.addListener(_onSearchTextChanged);
+    searchController.addListener(notifyListeners);
   }
 
   Future<void> loadStations() async {
-    cachedStations = await CacheManager.getAllStations();
-    if (cachedStations.isEmpty) {
-      cachedStations = await StationsApi.getAllStations();
-      CacheManager.setAllStations(cachedStations);
-    }
+    stops = await StopsApi.all();
     _isLoading = false;
     notifyListeners();
   }
@@ -33,44 +32,34 @@ class StationsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _onSearchTextChanged() {
-    if (onlyFavourites) onlyFavourites = false;
-    searchResults = cachedStations.where((station) {
-      final normalizedQuery =
-          searchController.text.toLowerCase().removePunctuation();
-      return station.name
-              .toLowerCase()
-              .removePunctuation()
-              .contains(normalizedQuery) ||
-          station.code
-              .toString()
-              .toLowerCase()
-              .removePunctuation()
-              .contains(normalizedQuery) ||
-          (station.ref
-                  ?.toLowerCase()
-                  .removePunctuation()
-                  .contains(normalizedQuery) ??
-              false);
-    }).toList();
+  void setOperator(TransitOperator? value) {
+    operator = value;
     notifyListeners();
   }
 
-  List<Station> get filteredStations {
-    if (onlyFavourites) {
-      return cachedStations
-          .where((station) => favoritesProvider.favoriteStations
-              .contains(station.code.toString()))
-          .toList();
-    }
-    return searchResults.isEmpty && searchController.text.isEmpty
-        ? cachedStations
-        : searchResults;
+  List<Stop> get filteredStations {
+    final query = searchController.text.toLowerCase().removePunctuation();
+    final favourites = favoritesProvider.favoriteStations.toSet();
+    return [
+      for (final stop in stops)
+        if ((operator == null || stop.operator == operator) &&
+            (!onlyFavourites || favourites.contains(stop.key)) &&
+            (query.isEmpty || _matches(stop, query)))
+          stop
+    ];
+  }
+
+  static bool _matches(Stop stop, String query) {
+    bool has(String? text) =>
+        text?.toLowerCase().removePunctuation().contains(query) ?? false;
+    return has(stop.name) ||
+        has(stop.code) ||
+        (stop is TibStop && has(stop.station.ref));
   }
 
   @override
   void dispose() {
-    searchController.removeListener(_onSearchTextChanged);
+    searchController.removeListener(notifyListeners);
     searchController.dispose();
     super.dispose();
   }

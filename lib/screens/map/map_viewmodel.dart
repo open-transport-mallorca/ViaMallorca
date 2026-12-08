@@ -4,32 +4,28 @@ import 'package:flutter_map_animations/flutter_map_animations.dart';
 import 'package:flutter_map_location_marker/flutter_map_location_marker.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:provider/provider.dart';
 import 'package:via_mallorca/apis/location.dart';
-import 'package:via_mallorca/cache/cache_manager.dart';
+import 'package:via_mallorca/apis/stops_api.dart';
 import 'package:via_mallorca/components/popups/location_denied_popup.dart';
+import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/map_provider.dart';
 
 class MapViewModel extends ChangeNotifier with WidgetsBindingObserver {
-  List<Station> _cachedStations = [];
+  List<Stop> _stops = [];
   LocationPermission _locationPermission = LocationPermission.denied;
   final StreamController<double?> alignPositionStreamController =
       StreamController<double?>.broadcast();
   AlignOnUpdate alignPositionOnUpdate = AlignOnUpdate.never;
 
-  List<Station> get cachedStations => _cachedStations;
+  List<Stop> get stops => _stops;
   LocationPermission get locationPermission => _locationPermission;
 
   Future<void> initialize(BuildContext context, TickerProvider vsync) async {
     context
         .read<MapProvider>()
         .setMapController(AnimatedMapController(vsync: vsync));
-    _cachedStations = await CacheManager.getAllStations();
-    if (_cachedStations.isEmpty) {
-      _cachedStations = await StationsApi.getAllStations();
-      await CacheManager.setAllStations(_cachedStations);
-    }
+    _stops = await StopsApi.all();
 
     _locationPermission = await LocationApi.permissionStatus();
 

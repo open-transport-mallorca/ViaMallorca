@@ -245,5 +245,17 @@
   },
   "yourStop": "Ваша зупинка",
   "minutesUnit": "хв",
-  "hoursUnit": "h"
+  "hoursUnit": "h",
+  "atStop": "На зупинці",
+  "busNumber": "Автобус {number}",
+  "noTimetable": "Для цього маршруту немає розкладу.",
+  "morningInterval": "Зранку: кожні {minutes} хв",
+  "afternoonInterval": "Удень: кожні {minutes} хв",
+  "bay": "Платформа {bays}",
+  "now": "Зараз",
+  "timetableOnly": "За розкладом, без даних у реальному часі.",
+  "noDeparturesThatDay": "Цього дня більше немає відправлень.",
+  "youBoardHere": "Тут ви сідаєте",
+  "currentTimetable": "Поточний",
+  "timetableFrom": "З {date}"
 }

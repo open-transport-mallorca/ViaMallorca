@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -7,9 +6,9 @@ import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:via_mallorca/apis/local_storage.dart';
 import 'package:via_mallorca/apis/tracking_notification.dart';
+import 'package:via_mallorca/apis/transit.dart';
 import 'package:via_mallorca/localization/generated/app_localizations.dart';
 import 'package:via_mallorca/providers/locale_provider.dart';
 import 'package:via_mallorca/providers/map_provider.dart';
@@ -159,8 +158,7 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  WebSocketChannel? _channel;
-  StreamSubscription? _locationStream;
+  StreamSubscription<Object>? _locationStream;
 
   bool _isTracking = false;
 
@@ -252,10 +250,10 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
       channelDescription: l10n.trackingChannelDescription,
     );
 
-    final routeLine = await RouteLinesApi.getLine(lineCode);
+    final routeLine = await tib.lines.byCode(lineCode);
     if (trackingTripId != tripId) return;
-    lineType = routeLine.type;
-    routeCode = routeLine.code;
+    lineType = routeLine?.type;
+    routeCode = lineCode;
     notifyListeners();
     _publishNotification();
   }
@@ -264,53 +262,35 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
     final generation = ++_connectionGeneration;
     _reconnectTimer?.cancel();
     _locationStream?.cancel();
-    _channel?.sink.close();
 
     // Gives the handshake time before the watchdog kicks in
     _lastMessageAt = DateTime.now();
     _setConnectionStatus(ConnectionStatus.connecting);
 
-    final channel = LocationWebSocket.locationChannel(trackingTripId!);
-    _channel = channel;
-    // A failed handshake also surfaces on the stream
-    channel.ready.ignore();
-
-    _locationStream = channel.stream.listen(
-      (message) {
+    _locationStream = tib.realtime.track(trackingTripId!).listen(
+      (action) {
         if (generation != _connectionGeneration) return;
-        _handleMessage(message);
+        _handleMessage(action);
       },
       onDone: () {
         if (generation != _connectionGeneration) return;
         debugPrint("WebSocket connection closed");
         _onConnectionLost();
       },
-      onError: (e) {
-        if (generation != _connectionGeneration) return;
-        debugPrint("WebSocket error: $e");
-        _onConnectionLost();
-      },
-      cancelOnError: true,
+      // A failed socket also ends the stream, so this may only be one
+      // unreadable message.
+      onError: (e) => debugPrint("Tracking error: $e"),
     );
   }
 
-  void _handleMessage(dynamic message) {
+  void _handleMessage(Object action) {
     _lastMessageAt = DateTime.now();
     _reconnectAttempt = 0;
 
-    final Object action;
-    try {
-      final json = jsonDecode(message) as Map;
-      final type = json['type'];
-      if (type == 'position') {
-        hasBusPosition = true;
-      } else if (type == 'esta-info') {
-        hasStationInfo = true;
-      }
-      action = LocationWebSocket.locationParser(json);
-    } catch (e) {
-      debugPrint("Unreadable tracking message: $e");
-      return;
+    if (action is BusPosition) {
+      hasBusPosition = true;
+    } else if (action is RouteStationInfo) {
+      hasStationInfo = true;
     }
 
     if (_connectionStatus != ConnectionStatus.connected) {
@@ -438,9 +418,6 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     await _locationStream?.cancel();
     _locationStream = null;
-
-    await _channel?.sink.close();
-    _channel = null;
 
     trackingTripId = null;
     trackingFromStation = null;

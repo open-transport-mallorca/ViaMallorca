@@ -301,4 +301,12 @@ class LocalStorageApi {
   static Future setLegacyMapCachesCleared(bool cleared) async {
     await _preferences!.setBool("legacyMapCachesCleared", cleared);
   }
+
+  static String? getEmtToken() {
+    return _preferences!.getString("emtToken");
+  }
+
+  static Future setEmtToken(String token) async {
+    await _preferences!.setString("emtToken", token);
+  }
 }

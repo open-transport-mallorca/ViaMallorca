@@ -4,6 +4,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_animations/flutter_map_animations.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import 'package:via_mallorca/apis/transit.dart';
+import 'package:via_mallorca/models/stop.dart';
 import 'package:via_mallorca/providers/navigation_provider.dart';
 import 'package:via_mallorca/providers/tracking_provider.dart';
 import 'package:via_mallorca/utils/adapt_color.dart';
@@ -16,7 +18,7 @@ typedef TrackedRoute = ({RouteProgress route, Station? station});
 class MapProvider extends ChangeNotifier {
   AnimatedMapController? mapController;
   List<List<Polyline>>? customRoutes;
-  List<List<Station>> customStations = [];
+  List<List<Stop>> customStations = [];
   List<String>? customRouteDestinations;
   Way? customWay;
 
@@ -74,14 +76,18 @@ class MapProvider extends ChangeNotifier {
     final points = basePolyline(Brightness.light)?.points;
     if (points == null) return null;
 
-    final stations = switch (customStations.length) {
-      0 => const <Station>[],
+    final stops = switch (customStations.length) {
+      0 => const <Stop>[],
       1 => customStations[0],
       _ => customStations[customWay == Way.way ? 0 : 1],
     };
     return (
       route: progressFor(points),
-      station: stations.where((s) => s.id == stationId).firstOrNull,
+      station: stops
+          .whereType<TibStop>()
+          .map((stop) => stop.station)
+          .where((s) => s.id == stationId)
+          .firstOrNull,
     );
   }
 
@@ -137,9 +143,9 @@ class MapProvider extends ChangeNotifier {
 
   /// Sets the custom stations for the map.
   ///
-  /// The [stations] parameter is a list of lists of [Station] objects.
+  /// The [stations] parameter is a list of lists of [Stop] objects.
   /// Each inner list represents a separate route.
-  void setCustomStations(List<List<Station>> stations) {
+  void setCustomStations(List<List<Stop>> stations) {
     customStations = stations;
     notifyListeners();
   }
@@ -216,7 +222,7 @@ class MapProvider extends ChangeNotifier {
       navigationProvider.setIndex(1);
     }
     FocusScope.of(context).unfocus();
-    final sublines = await RouteLinesApi.getSublines(line);
+    final sublines = await tib.lines.sublines(line);
 
     setMapLoadingProgress(0.3);
 
@@ -226,7 +232,7 @@ class MapProvider extends ChangeNotifier {
 
     for (Subline subline in sublines) {
       List<LatLng> points = [];
-      final route = await RouteLinesApi.getPath(subline);
+      final route = await tib.lines.path(subline);
       for (List<LatLng> routePath in route.paths) {
         for (LatLng point in routePath) {
           points.add(point);
@@ -246,34 +252,89 @@ class MapProvider extends ChangeNotifier {
           color: adaptColor(Color(line.color))[1]));
     }
 
-    List<List<Station>> routeStations = [];
-
-    for (Subline subline in sublines) {
-      List<Station> currentStations = [];
-      for (Station station in subline.stations) {
-        currentStations.add(station);
-      }
-      routeStations.add(currentStations);
-    }
-
     setMapLoadingProgress(0.8);
-    setCustomStations(routeStations);
+    setCustomStations([
+      for (final subline in sublines) subline.stations.map(TibStop.new).toList()
+    ]);
 
-    if (isTracking == null || !isTracking) {
-      fitToBounds(
-        CameraFit.bounds(
-          bounds: LatLngBounds.fromPoints(
-            customRoutes![0].expand((polyline) => polyline.points).toList(),
-          ),
-          padding: const EdgeInsets.all(60.0),
-          maxZoom: 18,
-        ),
-      );
-    }
+    if (isTracking == null || !isTracking) _fitRoute();
 
     setMapLoadingProgress(1);
 
     notifyListeners();
+  }
+
+  /// Views [subline] of an EMT line on the map, one polyline per direction.
+  ///
+  /// EMT's sublines are variants of the line, e.g. a shortened one, so only
+  /// one is shown at a time. [initialWay] pre-selects a direction.
+  Future<void> viewEmtLine(
+      EmtLine line, EmtSubline subline, BuildContext context,
+      {Way? initialWay}) async {
+    final trackingProvider =
+        Provider.of<TrackingProvider>(context, listen: false);
+    final navigationProvider =
+        Provider.of<NavigationProvider>(context, listen: false);
+
+    customRouteDestinations = [];
+    customRoutes = [[], []];
+
+    closeStationSheet();
+    Navigator.of(context).popUntil((route) => route.isFirst);
+
+    if (trackingProvider.currentLocation != null) {
+      trackingProvider.stopTracking();
+    }
+
+    setMapLoadingProgress(0);
+
+    if (navigationProvider.currentIndex != 3) {
+      navigationProvider.setIndex(1);
+    }
+    FocusScope.of(context).unfocus();
+
+    final routes = (await emt.lines.routes(subline))
+      ..sort((a, b) => a.direction.index.compareTo(b.direction.index));
+
+    setMapLoadingProgress(0.3);
+    customWay = (routes.length > 1 ? initialWay : null) ?? Way.way;
+
+    final shapes = await Future.wait([
+      for (final route in routes)
+        (emt.lines.path(route), emt.lines.stops(route)).wait
+    ]);
+
+    setMapLoadingProgress(0.6);
+
+    final colors = adaptColor(Color(line.color));
+    for (final (index, (points, _)) in shapes.indexed) {
+      customRouteDestinations!.add(routes[index].headsign);
+      customRoutes![0]
+          .add(Polyline(points: points, strokeWidth: 3, color: colors[0]));
+      customRoutes![1]
+          .add(Polyline(points: points, strokeWidth: 3, color: colors[1]));
+    }
+
+    setMapLoadingProgress(0.8);
+    setCustomStations([
+      for (final (_, stops) in shapes) stops.map(EmtPalmaStop.new).toList()
+    ]);
+
+    _fitRoute();
+    setMapLoadingProgress(1);
+    notifyListeners();
+  }
+
+  void _fitRoute() {
+    fitToBounds(
+      CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints(
+          customRoutes![0].expand((polyline) => polyline.points).toList(),
+        ),
+        padding: const EdgeInsets.all(60.0),
+        maxZoom: 18,
+      ),
+    );
   }
 
   /// Sets the loading progress of the map.

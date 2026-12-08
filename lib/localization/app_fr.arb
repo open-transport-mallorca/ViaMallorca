@@ -245,5 +245,17 @@
   },
   "yourStop": "Votre arrêt",
   "minutesUnit": "min",
-  "hoursUnit": "h"
+  "hoursUnit": "h",
+  "atStop": "À l'arrêt",
+  "busNumber": "Bus {number}",
+  "noTimetable": "Aucun horaire disponible pour cette ligne.",
+  "morningInterval": "Matin : toutes les {minutes} min",
+  "afternoonInterval": "Après-midi : toutes les {minutes} min",
+  "bay": "Quai {bays}",
+  "now": "Maintenant",
+  "timetableOnly": "D'après l'horaire, sans temps réel.",
+  "noDeparturesThatDay": "Plus de départs ce jour-là.",
+  "youBoardHere": "Vous montez ici",
+  "currentTimetable": "Actuel",
+  "timetableFrom": "À partir du {date}"
 }

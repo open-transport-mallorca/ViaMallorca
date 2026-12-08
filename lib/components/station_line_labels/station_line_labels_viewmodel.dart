@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:via_mallorca/apis/transit.dart';
 import 'package:via_mallorca/cache/cache_manager.dart';
 import 'package:via_mallorca/utils/stop_restrictions.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
@@ -64,14 +65,14 @@ class StationViewModel extends ChangeNotifier {
   ///
   /// Once the station's line codes are known, each line is fetched on its own,
   /// so a line already cached from another stop costs nothing. Only a station
-  /// whose code list is unknown needs [StationsApi.getLines], which fetches the
+  /// whose code list is unknown needs [TibStations.lines], which fetches the
   /// stop and then every one of its lines.
   /// Only freshly fetched data is written back, so that revisiting a stop does
   /// not keep pushing the expiry of entries that were never refreshed.
   Future<List<RouteLine>> _fetchLines() async {
     final codes = await CacheManager.getStationLineCodes(station.code);
     if (codes == null) {
-      final lines = await StationsApi.getLines(station.code);
+      final lines = await tib.stations.lines(station.code);
       await CacheManager.setLines(station.code, lines);
       return lines;
     }
@@ -83,7 +84,8 @@ class StationViewModel extends ChangeNotifier {
         lines.add(cached);
         continue;
       }
-      final fetched = await RouteLinesApi.getLine(code);
+      final fetched = await tib.lines.byCode(code);
+      if (fetched == null) continue;
       await CacheManager.setLine(fetched);
       lines.add(fetched);
     }
