@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:via_mallorca/apis/stops_api.dart';
 import 'package:via_mallorca/extensions/remove_punctuation.dart';
 import 'package:via_mallorca/models/stop.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:via_mallorca/apis/location.dart';
 import 'package:via_mallorca/apis/stops_api.dart';

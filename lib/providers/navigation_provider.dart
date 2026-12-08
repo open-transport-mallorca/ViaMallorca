@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:via_mallorca/apis/local_storage.dart';
 
 /// A provider class for managing the navigation state.

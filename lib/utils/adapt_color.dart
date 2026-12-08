@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Returns a list of two colors that adapt the given [color] based on its brightness.
 /// If the brightness of the [color] is dark, the list will contain the [color]

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:via_mallorca/cache/cache_manager.dart';
 import 'package:mallorca_transit_services/mallorca_transit_services.dart';
 
