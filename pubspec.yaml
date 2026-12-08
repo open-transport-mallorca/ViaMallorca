@@ -41,6 +41,7 @@ dependencies:
   web_socket_channel: ^3.0.3
   quick_actions: ^1.1.0
   wakelock_plus: ^1.5.2
+  live_activity_kit: ^1.1.1
   material_ui: ^1.13.0
   cupertino_ui: ^1.1.8
 

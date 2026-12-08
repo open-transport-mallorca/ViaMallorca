@@ -464,6 +464,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.1"
+  live_activity_kit:
+    dependency: "direct main"
+    description:
+      name: live_activity_kit
+      sha256: "8a026fbd0149410f85c3e037f2bc1be4a744ba0317a8591b7bd871f595d223e9"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.1"
   locale_names:
     dependency: "direct main"
     description:
