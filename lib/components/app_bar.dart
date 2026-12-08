@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:via_mallorca/screens/licenses/licenses_view.dart';
 
 class ViaAppBar extends StatelessWidget implements PreferredSizeWidget {

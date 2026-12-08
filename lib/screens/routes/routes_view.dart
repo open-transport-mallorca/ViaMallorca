@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:via_mallorca/components/bottom_sheets/emt_stop/emt_departure_card.dart';
 import 'package:via_mallorca/components/operator_chips.dart';
